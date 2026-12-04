@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#06202b">
+<title>Costa il Pescatore</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/costa_avatar.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <div id="hud" hidden>
+    <div class="chip"><span class="lab">Profondità</span><b id="hDepth">0 m</b></div>
+    <div class="hudR">
+      <div class="chip" id="hCapChip"><span class="lab">Amo</span><b id="hCap">0/3</b></div>
+      <div class="chip coins"><i class="coin"></i><b id="hCoins">0</b></div>
+    </div>
+  </div>
+  <div id="combo"></div>
+  <div id="hint"></div>
+  <div id="say"><img src="assets/costa_avatar.webp" alt=""><span id="sayTxt"></span></div>
+
+  <!-- MENU -->
+  <section class="panel" id="menu">
+    <div class="card">
+      <p class="kicker">Mondo 1 · Lago alpino</p>
+      <h1 class="title">Costa <em>il Pescatore</em></h1>
+      <div class="stats">
+        <div><small>Monete</small><b id="mCoins">0</b></div>
+        <div><small>Record</small><b id="mBest">0 m</b></div>
+        <div><small>Album</small><b id="mDex">0/12</b></div>
+      </div>
+      <button class="btn" id="bPlay">Lancia l'amo</button>
+      <div class="row2">
+        <button class="btn2" id="bShop">Attrezzatura</button>
+        <button class="btn2" id="bAlbum">Album</button>
+      </div>
+      <button class="mute" id="bMute" aria-label="Audio">🔊</button>
+    </div>
+  </section>
+
+  <!-- RISULTATO -->
+  <section class="panel" id="result" hidden>
+    <div class="card">
+      <h2 class="title sm" id="rTitle">Bottino</h2>
+      <div class="stats">
+        <div class="hi"><small>Guadagno</small><b id="rEarn">0</b></div>
+        <div><small>Profondità</small><b id="rDepth">0 m</b></div>
+        <div><small>Colpiti</small><b id="rHit">0/0</b></div>
+      </div>
+      <div id="rList" class="list"></div>
+      <button class="btn" id="bAgain">Lancia ancora</button>
+      <div class="row2">
+        <button class="btn2" id="bShop2">Attrezzatura</button>
+        <button class="btn2" id="bMenu">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEGOZIO -->
+  <section class="panel" id="shop" hidden>
+    <div class="card">
+      <div class="head"><h2 class="title sm">Attrezzatura</h2><div class="chip coins"><i class="coin"></i><b id="sCoins">0</b></div></div>
+      <div id="shopList" class="shop"></div>
+      <button class="btn" id="bShopBack">Fatto</button>
+    </div>
+  </section>
+
+  <!-- ALBUM -->
+  <section class="panel" id="album" hidden>
+    <div class="card">
+      <div class="head"><h2 class="title sm">Album</h2><span class="muted" id="aCount"></span></div>
+      <div class="secH">Pesci del lago</div>
+      <div id="aFish" class="dex"></div>
+      <div class="secH">Tesori</div>
+      <div id="aItems" class="dex items"></div>
+      <button class="btn" id="bAlbumBack">Chiudi</button>
+    </div>
+  </section>
+
+  <div id="loading"><div class="spin"></div><p>Costa sta preparando le esche…</p></div>
+</div>
+<script src="game.js?v=1"></script>
+</body>
+</html>
