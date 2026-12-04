@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.Costa" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <style name="Theme.Costa.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_fg</item>
+        <item name="postSplashScreenTheme">@style/Theme.Costa</item>
+    </style>
+    <color name="bg">#06202B</color>
+</resources>

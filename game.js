@@ -143,7 +143,7 @@ const toLoad = ['sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','b
 function loadAll(){
   let n = 0; const tick = () => { n++; const b = document.getElementById('ldBar'); if (b) b.style.width = Math.round(n/toLoad.length*100)+'%'; };
   return Promise.all(toLoad.map(id => new Promise(res => {
-    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=1`;
+    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=2`;
   })));
 }
 const SPR = {};
@@ -468,7 +468,7 @@ function newRun(){
   }
 }
 function startCast(){
-  ac(); pending = null; newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true;
+  ac(); pending = null; clearCombo(); newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true;
   camY = camSurf(); hideHint(); updateHud();
   if (run.tut){ pending = null; if (!voicePlaying()){ sayUntil = 0; } setTimeout(()=>say(LINES.tut1[0], 3000, null, 3), 150); }
 }
@@ -485,8 +485,9 @@ function startUp(why){
   state = 'up'; reel(true); buzz(why==='bite'?35:15);
   if (why==='bite'){ SFX.bite(); if (run.tut && S.tut < 3) say(LINES.tut3[0], 3200, null, 3); else say(pick(LINES.bite), 1600); }
 }
+function clearCombo(){ if (run){ run.combo = 0; run.comboT = 0; } $('combo').classList.remove('on'); }
 function surface(){
-  state = 'fly'; reel(false); ramp(AMB, 0, .5); SFX.splash(); splash(hook.x, 0, 30); hideHint();
+  clearCombo(); state = 'fly'; reel(false); ramp(AMB, 0, .5); SFX.splash(); splash(hook.x, 0, 30); hideHint();
   camY = camSurf();
   if (caught.length){ cheer = 3.2; SFX.jump(); }
   caught.forEach((c,i) => flying.push({c, x:hook.x + (Math.random()-.5)*60, y:0, vx:(Math.random()-.5)*150, vy:-(400 + Math.random()*170), rot:Math.random()*6, vr:(Math.random()-.5)*7, delay:i*.12, done:false}));
@@ -888,5 +889,13 @@ if ('serviceWorker' in navigator && location.protocol==='https:' && !window.Cost
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && (state==='menu'||state==='result')){ reloaded = true; location.reload(); } });
 }
-window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get obst(){return obst;}};
+// app Android: tasto Indietro e pausa
+window.__costaBack = () => {
+  if (['shop','album','settings','missions','daily'].includes(current)){ (current==='shop' ? $('bShopBack') : current==='album' ? $('bAlbumBack') : current==='settings' ? $('bSetBack') : current==='missions' ? $('bMisBack') : $('bDaily')).click(); return true; }
+  if (current==='result'){ $('bMenu').click(); return true; }
+  return false;
+};
+window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} };
+window.__costaResume = () => { try { AC && AC.resume(); } catch(e){} };
+window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get obst(){return obst;}, get fishes(){return fishes;}};
 })();
