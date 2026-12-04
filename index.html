@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -26,19 +26,25 @@
   <div id="combo"></div>
   <div id="hint"></div>
   <div id="say"><img src="assets/costa_avatar.webp" alt=""><span id="sayTxt"></span></div>
+  <div id="toast"></div>
 
   <!-- MENU -->
   <section class="panel" id="menu">
+    <div class="topbar">
+      <div class="chip coins"><i class="coin"></i><b id="mCoins">0</b></div>
+      <button class="chip coins perleChip" id="bPerle"><i class="pearl"></i><b id="mPerle">0</b><span class="plus">+</span></button>
+    </div>
     <img id="logo" src="assets/logo.webp" alt="Costa il Pescatore">
     <div class="card menuCard">
-      <div class="stats">
-        <div><i class="coin"></i><span><small>Monete</small><b id="mCoins">0</b></span></div>
+      <button class="misBar" id="bMis"><img src="assets/ui_album.webp" alt=""><span id="misTxt">Missioni di oggi</span><b>›</b></button>
+      <div class="worlds" id="worlds"></div>
+      <div class="stats two">
         <div><img src="assets/ui_lenza.webp" alt=""><span><small>Record</small><b id="mBest">0 m</b></span></div>
         <div><img src="assets/trota.webp" alt=""><span><small>Album</small><b id="mDex">0/12</b></span></div>
       </div>
-      <button class="btn play" id="bPlay"><span>Lancia l'amo</span><small>Mondo 1 · Lago alpino</small></button>
+      <button class="btn play" id="bPlay"><span>Lancia l'amo</span><small id="playSub">Lago alpino</small></button>
       <nav class="tiles">
-        <button id="bShop"><img src="assets/ui_mulinello.webp" alt=""><span>Attrezzatura</span><i class="dot" id="shopDot" hidden></i></button>
+        <button id="bShop"><img src="assets/ui_mulinello.webp" alt=""><span>Negozio</span><i class="dot" id="shopDot" hidden></i></button>
         <button id="bAlbum"><img src="assets/ui_album.webp" alt=""><span>Album</span></button>
         <button id="bSet"><img src="assets/ui_impostazioni.webp" alt=""><span>Impostazioni</span></button>
       </nav>
@@ -59,7 +65,7 @@
       <div id="rList" class="list"></div>
       <button class="btn" id="bAgain">Lancia ancora</button>
       <div class="row2">
-        <button class="btn2" id="bShop2"><img src="assets/ui_mulinello.webp" alt="">Attrezzatura</button>
+        <button class="btn2" id="bShop2"><img src="assets/ui_mulinello.webp" alt="">Negozio</button>
         <button class="btn2" id="bMenu">Menu</button>
       </div>
     </div>
@@ -68,7 +74,8 @@
   <!-- NEGOZIO -->
   <section class="panel" id="shop" hidden>
     <div class="card">
-      <div class="head"><h2 class="title sm">Attrezzatura</h2><div class="chip coins"><i class="coin"></i><b id="sCoins">0</b></div></div>
+      <div class="head"><h2 class="title sm">Negozio</h2><div class="wallet"><span class="chip coins"><i class="coin"></i><b id="sCoins">0</b></span><span class="chip coins"><i class="pearl"></i><b id="sPerle">0</b></span></div></div>
+      <div class="tabs" id="shopTabs"><button data-t="attrezzatura">Attrezzatura</button><button data-t="costumi">Costumi</button><button data-t="perle">Perle e Pass</button></div>
       <div id="shopList" class="shop"></div>
       <button class="btn ghost" id="bShopBack">Fatto</button>
     </div>
@@ -78,12 +85,33 @@
   <section class="panel" id="album" hidden>
     <div class="card">
       <div class="head"><h2 class="title sm">Album</h2><span class="muted" id="aCount"></span></div>
+      <div class="tabs" id="albumTabs"><button data-w="lago">Lago alpino</button><button data-w="fiume">Fiume</button></div>
       <div class="bar"><i id="aBar"></i></div>
-      <div class="secH">Pesci del lago</div>
+      <div class="secH">Pesci</div>
       <div id="aFish" class="dex"></div>
       <div class="secH">Tesori</div>
       <div id="aItems" class="dex items"></div>
       <button class="btn ghost" id="bAlbumBack">Chiudi</button>
+    </div>
+  </section>
+
+  <!-- MISSIONI -->
+  <section class="panel" id="missions" hidden>
+    <div class="card">
+      <div class="head"><h2 class="title sm">Missioni di oggi</h2></div>
+      <div id="misList" class="misList"></div>
+      <p class="muted small" id="misNote"></p>
+      <button class="btn ghost" id="bMisBack">Chiudi</button>
+    </div>
+  </section>
+
+  <!-- PREMIO DEL GIORNO -->
+  <section class="panel" id="daily" hidden>
+    <div class="card">
+      <p class="kicker">Torna ogni giorno, il premio cresce</p>
+      <h2 class="title">Premio del giorno</h2>
+      <div class="days" id="dailyDays"></div>
+      <button class="btn" id="bDaily">Ritira</button>
     </div>
   </section>
 
@@ -96,6 +124,7 @@
         <label class="row"><span><b>Effetti sonori</b><small>Tuffi, mulinello, monete</small></span><input type="range" id="sSfx" min="0" max="100"></label>
         <label class="row"><span><b>Voce di Costa</b><small>Le battute parlate</small></span><input type="checkbox" class="sw" id="sVoice"></label>
         <label class="row"><span><b>Vibrazione</b><small>Quando abbocca e quando colpisci</small></span><input type="checkbox" class="sw" id="sVib"></label>
+        <div class="row"><span><b>Rivedi il tutorial</b><small>Riparte al prossimo lancio</small></span><button class="danger soft" id="bTut">Rivedi</button></div>
         <div class="row"><span><b>Azzera i progressi</b><small id="resetTxt">Monete, attrezzatura e album</small></span><button class="danger" id="bReset">Azzera</button></div>
       </div>
       <p class="ver" id="ver"></p>
@@ -105,6 +134,6 @@
 
   <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p>Costa sta preparando le esche…</p></div>
 </div>
-<script src="game.js?v=5"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>
