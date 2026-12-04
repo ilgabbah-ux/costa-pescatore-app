@@ -205,7 +205,7 @@ const toLoad = ['sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','s
 function loadAll(){
   let n = 0; const tick = () => { n++; const b = document.getElementById('ldBar'); if (b) b.style.width = Math.round(n/toLoad.length*100)+'%'; };
   return Promise.all(toLoad.map(id => new Promise(res => {
-    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=2`;
+    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=3`;
   })));
 }
 const SPR = {};
