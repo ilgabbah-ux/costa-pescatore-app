@@ -26,6 +26,7 @@ import java.net.URL
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var billing: BillingBridge
+    @Volatile private var offlineUntil = 0L
 
     companion object {
         const val ORIGIN = "https://costa.app.local/"
@@ -85,8 +86,9 @@ class MainActivity : AppCompatActivity() {
         val type = mime(path)
         val enc = if (type.startsWith("text") || type.contains("javascript") || type.contains("json")) "utf-8" else null
         val cache = File(filesDir, "web/$path")
-        // 1) dal sito, con tempi brevi: così il gioco è sempre aggiornato
-        try {
+        // 1) dal sito, con tempi brevi: così il gioco è sempre aggiornato.
+        //    Se il sito non risponde, per un minuto si salta: senza rete l'avvio resta veloce
+        if (System.currentTimeMillis() >= offlineUntil) try {
             val c = URL(REMOTE + path).openConnection() as HttpURLConnection
             c.connectTimeout = 2500; c.readTimeout = 6000; c.useCaches = false
             c.setRequestProperty("Cache-Control", "no-cache")
@@ -95,7 +97,7 @@ class MainActivity : AppCompatActivity() {
                 try { cache.parentFile?.mkdirs(); cache.writeBytes(bytes) } catch (_: Exception) {}
                 return WebResourceResponse(type, enc, bytes.inputStream())
             }
-        } catch (_: Exception) { }
+        } catch (_: Exception) { offlineUntil = System.currentTimeMillis() + 60_000 }
         // 2) dall'ultima copia scaricata
         if (cache.exists()) return WebResourceResponse(type, enc, cache.inputStream())
         // 3) dalla copia inclusa nell'app
