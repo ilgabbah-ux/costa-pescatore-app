@@ -1,2 +1,5 @@
 -keepclassmembers class com.gabbah.costapescatore.BillingBridge { @android.webkit.JavascriptInterface <methods>; }
+-keepclassmembers class com.gabbah.costapescatore.AdsBridge { @android.webkit.JavascriptInterface <methods>; }
+-keepclassmembers class com.gabbah.costapescatore.GamesBridge { @android.webkit.JavascriptInterface <methods>; }
+-keepclassmembers class com.gabbah.costapescatore.AppBridge { @android.webkit.JavascriptInterface <methods>; }
 -keep class com.android.billingclient.** { *; }

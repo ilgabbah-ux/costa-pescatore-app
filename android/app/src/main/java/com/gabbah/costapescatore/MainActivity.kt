@@ -53,6 +53,9 @@ class MainActivity : AppCompatActivity() {
         }
         billing = BillingBridge(this, web)
         web.addJavascriptInterface(billing, "CostaBilling")
+        web.addJavascriptInterface(AppBridge(this), "CostaApp")
+        web.addJavascriptInterface(GamesBridge(this), "CostaGames")
+        web.addJavascriptInterface(AdsBridge(this, web), "CostaAds")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
                 val url = req.url.toString()

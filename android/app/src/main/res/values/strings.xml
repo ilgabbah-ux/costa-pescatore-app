@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Costa il Pescatore</string>
+    <!-- AdMob: ID di PROVA di Google. Prima della pubblicazione sostituire con i propri (vedi PLAY_STORE.md) -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_rewarded" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
+    <!-- Play Games: incollare qui gli ID dalla Play Console (Servizi per i giochi di Play). Vuoti = classifiche Google spente -->
+    <string name="games_app_id" translatable="false"></string>
+    <string name="lb_depth" translatable="false"></string>
+    <string name="lb_loot" translatable="false"></string>
 </resources>

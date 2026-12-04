@@ -1,6 +1,6 @@
 # Costa il Pescatore: pubblicazione su Google Play
 
-Pacchetto: `com.gabbah.costapescatore` · versione 1.0.0 (1) · Android 8 e successivi · target API 36
+Pacchetto: `com.gabbah.costapescatore` · versione 1.1.0 (2) · Android 8 e successivi · target API 36
 
 ## File
 - `download/CostaPescatore.aab`: da caricare nella Play Console.
@@ -25,12 +25,27 @@ Rigenerare l'AAB: `android/build.sh` (copia il gioco dentro l'app e firma). Rico
    - `perle_1200`: "1200 Perle", 9,99 €
    Il gioco mostra da solo i prezzi impostati qui.
 4. **Informativa privacy**: https://github.com/ilgabbah-ux/costa-pescatore-app/blob/main/PRIVACY.md
-5. **Sicurezza dei dati**: nessun dato raccolto né condiviso. Acquisti gestiti da Google Play.
-6. **Accesso alle app**: nessun login.
-7. **Pubblicità**: no.
+5. **Sicurezza dei dati**: dati raccolti e condivisi solo dall'SDK AdMob per i video premio: "ID dispositivo o altri ID" (ID pubblicità) e "Diagnostica / interazioni con l'app", finalità "Pubblicità o marketing" e "Analisi"; dati crittografati in transito; non obbligatori per usare il gioco. Acquisti gestiti da Google Play.
+6. **Accesso alle app**: nessun login (Play Games è facoltativo).
+7. **Pubblicità**: sì (solo video premio facoltativi, mai obbligatori; assenti con il Pass).
 8. **Classificazione dei contenuti (IARC)**: gioco di pesca, nessuna violenza. Acquisti digitali: sì. Interazione tra utenti: no. Riferimenti ad alcol: lievi e umoristici (battute su birra e aperitivo); rispondi "sì" alla domanda sui riferimenti all'alcol se presente. Ci si aspetta PEGI 3–12.
 9. **Pubblico target**: 13 anni e più (consigliato, per i riferimenti scherzosi alla birra).
 10. **Categoria**: Giochi → Casual. Tag: pesca, arcade.
+
+## Video premio (AdMob) — da fare prima della produzione
+Ora l'app usa gli **ID di prova di Google**: i video si vedono ma sono finti e non pagano. Prima di andare in produzione:
+1. Su https://admob.google.com crea l'app (Android, collegata a Google Play) e un'unità pubblicitaria **Con premio**.
+2. In AdMob → Privacy e messaggi crea il messaggio **GDPR** (il gioco lo mostra da solo al primo avvio).
+3. Incolla i due ID in `android/app/src/main/res/values/strings.xml` (`admob_app_id` e `admob_rewarded`), alza `versionCode` e rilancia `android/build.sh`. Posso farlo io: basta mandarmi i due ID.
+4. Aggiungi il file `app-ads.txt` che ti dà AdMob (lo metto io sul sito del gioco).
+
+## Classifiche Google Play Games — facoltative
+1. Play Console → Crescita → **Servizi per i giochi di Play** → Configura (usa la stessa app).
+2. Crea due classifiche: **Profondità record** (valori interi, più alti meglio) e **Bottino migliore** (interi, più alti meglio).
+3. Mandami l'ID dei servizi (numero) e i due ID classifica (iniziano con `Cgk…`): li metto in `strings.xml` e il pulsante "Classifica Google Play" si accende. Finché sono vuoti, il gioco usa le sue classifiche interne (record per mondo, torneo del weekend, "Sfida un amico").
+
+## Bilanciamento senza aggiornare l'app
+Il file `balance.json` sul sito regola densità e valore dei pesci, ostacoli, prezzi, bonus profondità, premi del torneo e può forzare un evento (`easy`, `rari`, `tesori`, `none`). I tester copiano i loro numeri da Opzioni → "Statistiche per i test" e li mandano: con quelli si tarano i valori.
 
 ## Scheda dello Store — Italiano
 
@@ -44,7 +59,8 @@ Lancia l'amo, scendi più giù che puoi schivando i pesci… e quando uno abbocc
 
 Costa il Pescatore è un gioco di pesca arcade con grafica realistica, tanta ironia e un pescatore che parla (e commenta tutto).
 
-• Due mondi: il Lago alpino e il Fiume, con 24 pesci da collezionare
+• Tre mondi: il Lago alpino, il Fiume e il Mare, con 37 pesci da collezionare e lo Squalo Easy
+• Eventi ogni settimana e torneo del weekend con premi
 • Boss giganti: il Luccio Gigante e il Siluro Gigante
 • Tesori assurdi sul fondo: forzieri, anelli d'oro, il casco di Mirco…
 • Ostacoli: rami, reti, meduse e gomme abbandonate
@@ -70,7 +86,8 @@ Cast your line, dive as deep as you can dodging the fish… and when one bites, 
 
 Costa the Fisherman is an arcade fishing game with realistic graphics, plenty of humour and a fisherman who talks (and comments on everything).
 
-• Two worlds: the Alpine Lake and the River, with 24 fish to collect
+• Three worlds: the Alpine Lake, the River and the Sea, with 37 fish to collect and the Easy Shark
+• Weekly events and a weekend tournament with rewards
 • Giant bosses: the Giant Pike and the Giant Catfish
 • Crazy treasures on the bottom: chests, gold rings, a lost motocross helmet…
 • Obstacles: branches, nets, jellyfish and old tyres

@@ -19,8 +19,8 @@ android {
         applicationId = "com.gabbah.costapescatore"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     signingConfigs {
@@ -58,4 +58,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("com.android.billingclient:billing-ktx:8.0.0")
     implementation("com.google.android.play:review-ktx:2.0.2")
+    implementation("com.google.android.gms:play-services-ads:24.0.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
+    implementation("com.google.android.gms:play-services-games-v2:20.1.2")
 }

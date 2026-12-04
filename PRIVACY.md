@@ -2,13 +2,14 @@
 
 Ultimo aggiornamento: 4 dicembre 2026
 
-**Costa il Pescatore** (sviluppatore: Gabbah Productions, ilgabbah@gmail.com) non raccoglie, non salva sui propri server e non condivide dati personali.
+**Costa il Pescatore** (sviluppatore: Gabbah Productions, ilgabbah@gmail.com) non salva sui propri server e non vende dati personali.
 
-- **Progressi di gioco** (monete, attrezzatura, album, impostazioni): restano solo sul tuo telefono.
+- **Progressi di gioco** (monete, attrezzatura, album, statistiche, impostazioni): restano solo sul tuo telefono. Le "statistiche per i test" escono dal telefono solo se le copi e le mandi tu.
 - **Acquisti in-app**: sono gestiti interamente da Google Play. Noi non vediamo né conserviamo i tuoi dati di pagamento.
-- **Rete**: l'app scarica solo gli aggiornamenti del gioco (immagini, suoni e codice) dal nostro sito su GitHub Pages. Non invia dati personali.
-- **Pubblicità e tracciamento**: nessuno.
-- **Minori**: il gioco è adatto a tutti e non raccoglie dati di nessuno, minori compresi.
+- **Video premio (facoltativi)**: se scegli di guardare un video per raddoppiare il bottino, il video è fornito da Google AdMob. AdMob può usare l'ID pubblicità del dispositivo e dati tecnici per mostrare e misurare gli annunci, secondo le norme di Google (https://policies.google.com/technologies/ads). Al primo avvio ti chiediamo il consenso (GDPR) e puoi rifiutare: il gioco funziona lo stesso. Con il Pass del Pescatore i video non compaiono.
+- **Classifiche Google Play Games (facoltative)**: se accedi a Play Games, il tuo nome giocatore e i tuoi punteggi sono gestiti da Google.
+- **Rete**: l'app scarica gli aggiornamenti del gioco (immagini, suoni, codice e bilanciamento) dal nostro sito su GitHub Pages. Non invia dati personali al nostro sito.
+- **Minori**: il gioco non è rivolto ai minori di 13 anni.
 
 Per domande: ilgabbah@gmail.com
 
@@ -16,4 +17,6 @@ Per domande: ilgabbah@gmail.com
 
 # Privacy policy — Costa il Pescatore (English)
 
-Costa il Pescatore does not collect, store on its servers or share any personal data. Game progress stays on your device. In-app purchases are handled entirely by Google Play. The app only downloads game updates (images, sounds and code) from our GitHub Pages site. No ads, no tracking. Contact: ilgabbah@gmail.com
+Last updated: 4 December 2026
+
+Costa il Pescatore (Costa the Fisherman) does not store personal data on its own servers and does not sell it. Game progress and stats stay on your device; stats leave it only if you copy and send them yourself. In-app purchases are handled entirely by Google Play. Optional reward videos are served by Google AdMob, which may use your device's advertising ID and technical data to show and measure ads (https://policies.google.com/technologies/ads); consent is asked on first launch (GDPR) and you can refuse. Fisherman's Pass owners see no videos. Optional Google Play Games leaderboards are handled by Google. The app downloads game updates from our GitHub Pages site. Not directed at children under 13. Contact: ilgabbah@gmail.com

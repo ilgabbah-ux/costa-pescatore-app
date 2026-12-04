@@ -1,0 +1,10 @@
+{
+  "_nota": "Bilanciamento modificabile senza aggiornare l'app. 1 = normale. event: null (rotazione automatica), 'easy', 'rari', 'tesori' o 'none'.",
+  "fishDensity": 1,
+  "fishValue": 1,
+  "obstDensity": 1,
+  "costMul": 1,
+  "depthBonus": 0.6,
+  "event": null,
+  "tourRewards": [400, 900, 15]
+}

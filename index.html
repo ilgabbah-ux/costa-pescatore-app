@@ -10,16 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div id="app">
   <canvas id="c"></canvas>
 
   <div id="hud" hidden>
-    <div class="chip"><img src="assets/ui_lenza.webp" alt=""><div><span class="lab">Profondità</span><b id="hDepth">0 m</b></div></div>
+    <div class="chip"><img src="assets/ui_lenza.webp" alt=""><div><span class="lab" data-i="depth">Profondità</span><b id="hDepth">0 m</b></div></div>
     <div class="hudR">
-      <div class="chip" id="hCapChip"><img src="assets/ui_amo.webp" alt=""><div><span class="lab">Amo</span><b id="hCap">0/3</b></div></div>
+      <div class="chip" id="hCapChip"><img src="assets/ui_amo.webp" alt=""><div><span class="lab" data-i="hook">Amo</span><b id="hCap">0/3</b></div></div>
       <div class="chip coins"><i class="coin"></i><b id="hCoins">0</b></div>
     </div>
   </div>
@@ -37,16 +37,18 @@
     <img id="logo" src="assets/logo.webp" alt="Costa il Pescatore">
     <div class="card menuCard">
       <button class="misBar" id="bMis"><img src="assets/ui_album.webp" alt=""><span id="misTxt">Missioni di oggi</span><b>›</b></button>
+      <button class="evBar" id="evBar" hidden><b id="evT"></b><small id="evD"></small></button>
       <div class="worlds" id="worlds"></div>
       <div class="stats two">
-        <div><img src="assets/ui_lenza.webp" alt=""><span><small>Record</small><b id="mBest">0 m</b></span></div>
+        <div><img src="assets/ui_lenza.webp" alt=""><span><small data-i="record">Record</small><b id="mBest">0 m</b></span></div>
         <div><img src="assets/trota.webp" alt=""><span><small>Album</small><b id="mDex">0/12</b></span></div>
       </div>
-      <button class="btn play" id="bPlay"><span>Lancia l'amo</span><small id="playSub">Lago alpino</small></button>
-      <nav class="tiles">
-        <button id="bShop"><img src="assets/ui_mulinello.webp" alt=""><span>Negozio</span><i class="dot" id="shopDot" hidden></i></button>
+      <button class="btn play" id="bPlay"><span data-i="cast">Lancia l'amo</span><small id="playSub">Lago alpino</small></button>
+      <nav class="tiles four">
+        <button id="bShop"><img src="assets/ui_mulinello.webp" alt=""><span data-i="shop">Negozio</span><i class="dot" id="shopDot" hidden></i></button>
         <button id="bAlbum"><img src="assets/ui_album.webp" alt=""><span>Album</span></button>
-        <button id="bSet"><img src="assets/ui_impostazioni.webp" alt=""><span>Impostazioni</span></button>
+        <button id="bRanks"><img src="assets/ui_classifica.webp" alt=""><span data-i="ranks">Classifica</span><i class="dot" id="tourDot" hidden></i></button>
+        <button id="bSet"><img src="assets/ui_impostazioni.webp" alt=""><span data-i="settings">Opzioni</span></button>
       </nav>
     </div>
   </section>
@@ -58,14 +60,16 @@
       <h2 class="title" id="rTitle">Bottino</h2>
       <div class="earn"><i class="coin big"></i><b id="rEarn">0</b></div>
       <div class="stats sm">
-        <div><span><small>Profondità</small><b id="rDepth">0 m</b></span></div>
-        <div><span><small>Pescati</small><b id="rCount">0</b></span></div>
-        <div><span><small>Colpiti in volo</small><b id="rHit">0/0</b></span></div>
+        <div><span><small data-i="depth">Profondità</small><b id="rDepth">0 m</b></span></div>
+        <div><span><small data-i="caught">Pescati</small><b id="rCount">0</b></span></div>
+        <div><span><small data-i="hit">Colpiti in volo</small><b id="rHit">0/0</b></span></div>
       </div>
       <div id="rList" class="list"></div>
-      <button class="btn" id="bAgain">Lancia ancora</button>
+      <button class="btn gold" id="bDouble" hidden><span data-i="double">Raddoppia con un video</span></button>
+      <button class="btn" id="bAgain" data-i="again">Lancia ancora</button>
       <div class="row2">
-        <button class="btn2" id="bShop2"><img src="assets/ui_mulinello.webp" alt="">Negozio</button>
+        <button class="btn2" id="bShop2"><img src="assets/ui_mulinello.webp" alt=""><span data-i="shop">Negozio</span></button>
+        <button class="btn2" id="bShare" data-i="challengeS">Sfida</button>
         <button class="btn2" id="bMenu">Menu</button>
       </div>
     </div>
@@ -74,10 +78,10 @@
   <!-- NEGOZIO -->
   <section class="panel" id="shop" hidden>
     <div class="card">
-      <div class="head"><h2 class="title sm">Negozio</h2><div class="wallet"><span class="chip coins"><i class="coin"></i><b id="sCoins">0</b></span><span class="chip coins"><i class="pearl"></i><b id="sPerle">0</b></span></div></div>
-      <div class="tabs" id="shopTabs"><button data-t="attrezzatura">Attrezzatura</button><button data-t="costumi">Costumi</button><button data-t="perle">Perle e Pass</button></div>
+      <div class="head"><h2 class="title sm" data-i="shop">Negozio</h2><div class="wallet"><span class="chip coins"><i class="coin"></i><b id="sCoins">0</b></span><span class="chip coins"><i class="pearl"></i><b id="sPerle">0</b></span></div></div>
+      <div class="tabs" id="shopTabs"><button data-t="attrezzatura" data-i="gear">Attrezzatura</button><button data-t="costumi" data-i="costumes">Costumi</button><button data-t="perle" data-i="pearls">Perle e Pass</button></div>
       <div id="shopList" class="shop"></div>
-      <button class="btn ghost" id="bShopBack">Fatto</button>
+      <button class="btn ghost" id="bShopBack" data-i="done">Fatto</button>
     </div>
   </section>
 
@@ -85,31 +89,31 @@
   <section class="panel" id="album" hidden>
     <div class="card">
       <div class="head"><h2 class="title sm">Album</h2><span class="muted" id="aCount"></span></div>
-      <div class="tabs" id="albumTabs"><button data-w="lago">Lago alpino</button><button data-w="fiume">Fiume</button></div>
+      <div class="tabs" id="albumTabs"></div>
       <div class="bar"><i id="aBar"></i></div>
-      <div class="secH">Pesci</div>
+      <div class="secH" data-i="fish">Pesci</div>
       <div id="aFish" class="dex"></div>
-      <div class="secH">Tesori</div>
+      <div class="secH" data-i="treasures">Tesori</div>
       <div id="aItems" class="dex items"></div>
-      <button class="btn ghost" id="bAlbumBack">Chiudi</button>
+      <button class="btn ghost" id="bAlbumBack" data-i="close">Chiudi</button>
     </div>
   </section>
 
   <!-- MISSIONI -->
   <section class="panel" id="missions" hidden>
     <div class="card">
-      <div class="head"><h2 class="title sm">Missioni di oggi</h2></div>
+      <div class="head"><h2 class="title sm" data-i="missions">Missioni di oggi</h2></div>
       <div id="misList" class="misList"></div>
       <p class="muted small" id="misNote"></p>
-      <button class="btn ghost" id="bMisBack">Chiudi</button>
+      <button class="btn ghost" id="bMisBack" data-i="close">Chiudi</button>
     </div>
   </section>
 
   <!-- PREMIO DEL GIORNO -->
   <section class="panel" id="daily" hidden>
     <div class="card">
-      <p class="kicker">Torna ogni giorno, il premio cresce</p>
-      <h2 class="title">Premio del giorno</h2>
+      <p class="kicker" data-i="dailyK">Torna ogni giorno, il premio cresce</p>
+      <h2 class="title" data-i="daily">Premio del giorno</h2>
       <div class="days" id="dailyDays"></div>
       <button class="btn" id="bDaily">Ritira</button>
     </div>
@@ -118,22 +122,35 @@
   <!-- IMPOSTAZIONI -->
   <section class="panel" id="settings" hidden>
     <div class="card">
-      <div class="head"><h2 class="title sm">Impostazioni</h2></div>
+      <div class="head"><h2 class="title sm" data-i="settingsT">Impostazioni</h2></div>
       <div class="set">
-        <label class="row"><span><b>Musica</b><small>Sottofondo con chitarra e ukulele</small></span><input type="range" id="sMus" min="0" max="100"></label>
-        <label class="row"><span><b>Effetti sonori</b><small>Tuffi, mulinello, monete</small></span><input type="range" id="sSfx" min="0" max="100"></label>
-        <label class="row"><span><b>Voce di Costa</b><small>Le battute parlate</small></span><input type="checkbox" class="sw" id="sVoice"></label>
-        <label class="row"><span><b>Vibrazione</b><small>Quando abbocca e quando colpisci</small></span><input type="checkbox" class="sw" id="sVib"></label>
-        <div class="row"><span><b>Rivedi il tutorial</b><small>Riparte al prossimo lancio</small></span><button class="danger soft" id="bTut">Rivedi</button></div>
-        <div class="row"><span><b>Azzera i progressi</b><small id="resetTxt">Monete, attrezzatura e album</small></span><button class="danger" id="bReset">Azzera</button></div>
+        <label class="row"><span><b data-i="music">Musica</b><small data-i="musicD">Sottofondo con chitarra e ukulele</small></span><input type="range" id="sMus" min="0" max="100"></label>
+        <label class="row"><span><b data-i="sfx">Effetti sonori</b><small data-i="sfxD">Tuffi, mulinello, monete</small></span><input type="range" id="sSfx" min="0" max="100"></label>
+        <label class="row"><span><b data-i="voice">Voce di Costa</b><small data-i="voiceD">Le battute parlate</small></span><input type="checkbox" class="sw" id="sVoice"></label>
+        <label class="row"><span><b data-i="vib">Vibrazione</b><small data-i="vibD">Quando abbocca e quando colpisci</small></span><input type="checkbox" class="sw" id="sVib"></label>
+        <div class="row"><span><b data-i="lang">Lingua</b><small>Italiano · English</small></span><span class="seg" id="langSeg"><button data-l="it">IT</button><button data-l="en">EN</button></span></div>
+        <div class="row"><span><b data-i="tut">Rivedi il tutorial</b><small data-i="tutD">Riparte al prossimo lancio</small></span><button class="danger soft" id="bTut" data-i="tutB">Rivedi</button></div>
+        <div class="row"><span><b data-i="stats">Statistiche per i test</b><small data-i="statsD">Copia i tuoi numeri e mandali a Costa</small></span><button class="danger soft" id="bStats" data-i="copy">Copia</button></div>
+        <div class="row"><span><b data-i="reset">Azzera i progressi</b><small id="resetTxt">Monete, attrezzatura e album</small></span><button class="danger" id="bReset">Azzera</button></div>
       </div>
       <p class="ver" id="ver"></p>
-      <button class="btn ghost" id="bSetBack">Fatto</button>
+      <button class="btn ghost" id="bSetBack" data-i="done">Fatto</button>
     </div>
   </section>
 
-  <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p>Costa sta preparando le esche…</p></div>
+  <!-- CLASSIFICA E TORNEO -->
+  <section class="panel" id="ranks" hidden>
+    <div class="card">
+      <div class="head"><h2 class="title sm" data-i="ranks">Classifica</h2></div>
+      <div class="tabs" id="rankTabs"><button data-r="tour" data-i="tour">Torneo</button><button data-r="rec" data-i="records">Record</button></div>
+      <div id="rankBody"></div>
+      <div class="row2"><button class="btn2" id="bGplay" hidden data-i="gplay">Classifica Google Play</button><button class="btn2" id="bShare2" data-i="challenge">Sfida un amico</button></div>
+      <button class="btn ghost" id="bRanksBack" data-i="close">Chiudi</button>
+    </div>
+  </section>
+
+  <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p data-i="loading">Costa sta preparando le esche…</p></div>
 </div>
-<script src="game.js?v=6"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
