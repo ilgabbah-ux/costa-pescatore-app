@@ -20,14 +20,14 @@ const FISH = [
   {id:'trota_oro',n:'Trota d\'oro',   v:1200, a:480, b:820, w:80, sp:85, r:.35},
 ];
 const ITEMS = [
-  {id:'lattina',  n:'Lattina',              v:25,  a:5,   b:250, w:30, say:'Una lattina! Qualcuno dell\'EDT è passato di qui…'},
-  {id:'scarpone', n:'Scarpone',             v:35,  a:40,  b:400, w:42, say:'Uno scarpone. L\'altro chi ce l\'ha?'},
-  {id:'forchetta',n:'Forchetta della Fest', v:45,  a:60,  b:350, w:26, say:'La forchetta della Fest! Sapevo che era finita qui.'},
-  {id:'bottiglia',n:'Messaggio in bottiglia',v:90, a:150, b:600, w:24, say:'C\'è scritto: "Tranquilli, è un giro easy".'},
-  {id:'casco',    n:'Casco di Mirco',       v:140, a:120, b:550, w:44, say:'Il casco di Mirco! Ecco perché girava senza.'},
-  {id:'orologio', n:'Orologio da tasca',    v:260, a:300, b:820, w:34, say:'Un orologio! Segna l\'ora dell\'aperitivo.'},
-  {id:'anello',   n:'Anello d\'oro',        v:320, a:280, b:820, w:30, say:'Un anello d\'oro… non dite niente a casa.'},
-  {id:'forziere', n:'Forziere',             v:650, a:420, b:820, w:52, say:'UN FORZIERE! Stasera offro io. Forse.'},
+  {id:'lattina', vo:15,  n:'Lattina',              v:25,  a:5,   b:250, w:30, say:'Una lattina! Qualcuno dell\'EDT è passato di qui…'},
+  {id:'scarpone', vo:16, n:'Scarpone',             v:35,  a:40,  b:400, w:42, say:'Uno scarpone. L\'altro chi ce l\'ha?'},
+  {id:'forchetta', vo:17,n:'Forchetta della Fest', v:45,  a:60,  b:350, w:26, say:'La forchetta della Fest! Sapevo che era finita qui.'},
+  {id:'bottiglia', vo:18,n:'Messaggio in bottiglia',v:90, a:150, b:600, w:24, say:'C\'è scritto: "Tranquilli, è un giro easy".'},
+  {id:'casco', vo:19,    n:'Casco di Mirco',       v:140, a:120, b:550, w:44, say:'Il casco di Mirco! Ecco perché girava senza.'},
+  {id:'orologio', vo:20, n:'Orologio da tasca',    v:260, a:300, b:820, w:34, say:'Un orologio! Segna l\'ora dell\'aperitivo.'},
+  {id:'anello', vo:21,   n:'Anello d\'oro',        v:320, a:280, b:820, w:30, say:'Un anello d\'oro… non dite niente a casa.'},
+  {id:'forziere', vo:22, n:'Forziere',             v:650, a:420, b:820, w:52, say:'UN FORZIERE! Stasera offro io. Forse.'},
 ];
 const UPG = [
   {id:'lenza', ic:'🧵', n:'Lenza',     d:l=>`Arrivi a <strong>${UPV.lenza[l]} m</strong>`,
@@ -45,14 +45,17 @@ const UPV = {
   mulinello:[14,17,21,26,32,40],
   esca:[1,1.15,1.3,1.5,1.75,2.1],
 };
-const LINES = {
-  start:['Si va giù, tranquilli è un giro easy.','Oggi si mangia pesce. Spero.','Lancio perfetto. Come sempre. Quasi.'],
-  bite:['Abboccato! Ora si risale!','Eccone uno! Su, su, su!','Preso! Recupero!'],
-  full:['Amo pieno! Più di così non ci sta.','Basta, che poi la barca affonda.'],
-  record:['Nuovo record! Manco al Giro Easy si va così giù.','Mai stato così in fondo. E ne ho viste…'],
-  gold:['LA TROTA D\'ORO! Ditelo all\'EDT!'],
-  empty:['Niente? Il lago oggi fa lo sciopero.','Zero pesci. Colpa dell\'esca, ovvio.'],
-  perfect:['Lancio PERFETTO!'],
+const LINES = { // [testo, numero del file voce]
+  greet:[['Ciao! Sono Costa. Andiamo a pescare?',0]],
+  start:[['Si va giù. Tranquilli, è un giro easy.',1],['Oggi si mangia pesce. Spero.',2],['Lancio perfetto. Come sempre. Quasi.',3]],
+  bite:[['Abboccato! Ora si risale!',4],['Eccone uno! Su, su, su!',5],['Preso! Recupero!',6]],
+  full:[['Amo pieno! Più di così non ci sta.',7],['Basta, che poi la barca affonda.',8]],
+  record:[['Nuovo record! Manco al Giro Easy si va così giù.',9],['Mai stato così in fondo. E ne ho viste…',10]],
+  gold:[['LA TROTA D\'ORO! Ditelo all\'EDT!',11]],
+  empty:[['Niente? Il lago oggi fa lo sciopero.',12],['Zero pesci. Colpa dell\'esca, ovvio.',13]],
+  perfect:[['Lancio PERFETTO!',14]],
+  maxline:[['Fine della lenza! Su!',23]],
+  fly:[['Tocca i pesci in volo!',24]],
 };
 const pick = a => a[(Math.random()*a.length)|0];
 
@@ -65,7 +68,7 @@ const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } 
 
 /* ---------- immagini ---------- */
 const IMG = {};
-const toLoad = ['sfondo_lago','sfondo_fondale','barca',...FISH.map(f=>f.id),...ITEMS.map(i=>i.id)];
+const toLoad = ['sfondo_lago','sfondo_fondale','barca','amo',...FISH.map(f=>f.id),...ITEMS.map(i=>i.id)];
 function loadAll(){
   return Promise.all(toLoad.map(id => new Promise(res => {
     const im = new Image(); im.onload = () => { IMG[id] = im; res(); }; im.onerror = res; im.src = `assets/${id}.webp?v=1`;
@@ -93,35 +96,67 @@ function resize(){
   if (IMG.barca) buildSprites();
 }
 function buildSprites(){
-  FISH.forEach(f=>prerender(f.id,f.w)); ITEMS.forEach(i=>prerender(i.id,i.w)); prerender('barca',BOAT_W);
+  FISH.forEach(f=>prerender(f.id,f.w)); ITEMS.forEach(i=>prerender(i.id,i.w)); prerender('barca',BOAT_W); prerender('amo',12);
 }
 addEventListener('resize', resize);
 
-/* ---------- audio (sintetizzato) ---------- */
-let AC = null;
-function ac(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (AC && AC.state==='suspended') AC.resume(); return AC; }
+/* ---------- audio: effetti, musica e voce di Costa (ElevenLabs) ---------- */
+let AC = null, MASTER, MUS, AMB, SFXG, musicSrc = null, ambSrc = null, reelSrc = null, voiceSrc = null;
+const SND = {};
+const SND_FILES = ['splash','reel','bite','jump','pop','treasure','coins','ambient','musica'];
+const VOICE_N = 25;
+function initAudio(){
+  if (AC) return AC;
+  try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return null; }
+  MASTER = AC.createGain(); MASTER.gain.value = S.muted ? 0 : 1; MASTER.connect(AC.destination);
+  MUS = AC.createGain(); MUS.gain.value = .32; MUS.connect(MASTER);
+  AMB = AC.createGain(); AMB.gain.value = 0; AMB.connect(MASTER);
+  SFXG = AC.createGain(); SFXG.gain.value = .9; SFXG.connect(MASTER);
+  const load = (key, url) => fetch(url).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SND[key] = buf; onLoaded(key); }).catch(()=>{});
+  SND_FILES.forEach(k => load(k, `assets/audio/${k}.mp3?v=1`));
+  for (let i=0;i<VOICE_N;i++) load('v'+i, `assets/voce/${String(i).padStart(2,'0')}.mp3?v=1`);
+  return AC;
+}
+function ac(){ const a = initAudio(); if (a && a.state==='suspended') a.resume(); return a; }
+function onLoaded(k){ if (k==='musica') startMusic(); if (k==='ambient') startAmb(); }
+function startMusic(){ if (!AC || musicSrc || !SND.musica) return; musicSrc = AC.createBufferSource(); musicSrc.buffer = SND.musica; musicSrc.loop = true; musicSrc.connect(MUS); musicSrc.start(); }
+function startAmb(){ if (!AC || ambSrc || !SND.ambient) return; ambSrc = AC.createBufferSource(); ambSrc.buffer = SND.ambient; ambSrc.loop = true; ambSrc.connect(AMB); ambSrc.start(); }
+function play(k, vol=1, rate=1){
+  if (!AC || !SND[k]) return null; const src = AC.createBufferSource(), g = AC.createGain();
+  src.buffer = SND[k]; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(SFXG); src.start(); return src;
+}
+function ramp(g, v, t=.4){ if (!g) return; const n = AC.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(v, n, t/3); }
+function reel(on){
+  if (!AC) return;
+  if (on && !reelSrc && SND.reel){ reelSrc = AC.createBufferSource(); reelSrc.buffer = SND.reel; reelSrc.loop = true; const g = AC.createGain(); g.gain.value = .35; reelSrc.connect(g).connect(SFXG); reelSrc.start(); }
+  if (!on && reelSrc){ try { reelSrc.stop(); } catch(e){} reelSrc = null; }
+}
+function voice(i){
+  if (!AC || !SND['v'+i]) return;
+  if (voiceSrc){ try { voiceSrc.stop(); } catch(e){} }
+  voiceSrc = AC.createBufferSource(); voiceSrc.buffer = SND['v'+i]; const g = AC.createGain(); g.gain.value = 1.15;
+  voiceSrc.connect(g).connect(MASTER); voiceSrc.start();
+  ramp(MUS, .1, .2); const me = voiceSrc;
+  voiceSrc.onended = () => { if (voiceSrc===me){ voiceSrc = null; ramp(MUS, .32, .8); } };
+}
+function setMuted(m){ S.muted = m; if (MASTER) MASTER.gain.value = m ? 0 : 1; }
+// effetto di riserva se un file non c'è
 function tone(f, d=.12, type='sine', vol=.18, slide=0){
-  if (S.muted) return; const a = ac(); if (!a) return;
+  const a = ac(); if (!a) return;
   const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
   o.type = type; o.frequency.setValueAtTime(f,t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide), t+d);
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02);
-}
-function noise(d=.35, vol=.25, freq=900){
-  if (S.muted) return; const a = ac(); if (!a) return;
-  const b = a.createBuffer(1, a.sampleRate*d, a.sampleRate), ch = b.getChannelData(0);
-  for (let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1)*Math.pow(1-i/ch.length,2);
-  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-  s.buffer=b; f.type='lowpass'; f.frequency.value=freq; g.gain.value=vol; s.connect(f).connect(g).connect(a.destination); s.start();
+  o.connect(g).connect(SFXG); o.start(t); o.stop(t+d+.02);
 }
 const SFX = {
-  splash:()=>{ noise(.5,.35,1100); },
-  bite:()=>{ tone(330,.08,'square',.12); setTimeout(()=>tone(520,.12,'square',.12),70); },
-  catch:(n)=>{ tone(440+n*60,.09,'triangle',.16,200); },
-  pop:(n)=>{ tone(700+Math.min(n,12)*45,.07,'square',.1,-300); noise(.08,.12,3000); },
-  coin:()=>{ tone(988,.06,'square',.08); setTimeout(()=>tone(1319,.12,'square',.08),60); },
-  treasure:()=>{ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.14,'triangle',.14),i*80)); },
-  buy:()=>{ tone(600,.08,'triangle',.15,400); },
+  splash:()=>{ play('splash',.9); },
+  bite:()=>{ play('bite',1); },
+  catch:(n)=>{ play('bite',.7,1+n*.06) || tone(440+n*60,.09,'triangle',.16,200); },
+  jump:()=>{ play('jump',.8); },
+  pop:(n)=>{ play('pop',.9,1+Math.min(n,12)*.04) || tone(700,.07,'square',.1,-300); },
+  coin:()=>{ play('coins',.8); },
+  treasure:()=>{ play('treasure',.9); },
+  buy:()=>{ play('coins',.6,1.2) || tone(600,.08,'triangle',.15,400); },
 };
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} };
 
@@ -129,7 +164,7 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('it-IT');
 let sayT = 0;
-function say(t, ms=2400){ $('sayTxt').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(()=>$('say').classList.remove('on'), ms); }
+function say(t, ms=2400, vo){ if (Array.isArray(t)){ vo = t[1]; t = t[0]; } if (vo!=null) voice(vo); $('sayTxt').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(()=>$('say').classList.remove('on'), ms); }
 let hintT = 0;
 function hint(t, ms=1800){ $('hint').textContent = t; $('hint').classList.add('on'); clearTimeout(hintT); if (ms) hintT = setTimeout(()=>$('hint').classList.remove('on'), ms); }
 function hideHint(){ $('hint').classList.remove('on'); }
@@ -204,11 +239,11 @@ function newRun(){
 
 function startCast(){
   ac(); newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true;
-  camY = CAM_SURF; hint('Tocca al momento giusto per lanciare!', 0); updateHud();
+  camY = CAM_SURF; hideHint(); updateHud();
 }
 function doCast(){
   const p = run.power; run.perfect = p > .9;
-  run.free = 8 + p*22; state = 'down'; hideHint(); SFX.splash(); buzz(20);
+  run.free = 8 + p*22; state = 'down'; hideHint(); SFX.splash(); buzz(20); ramp(AMB, .55, 1.2);
   splash(hook.x, 0, 22);
   hook.y = 0; hook.vy = run.vDown*M*.6;
   if (run.perfect){ say(pick(LINES.perfect)); } else say(pick(LINES.start));
@@ -216,19 +251,19 @@ function doCast(){
   $('hCapChip').hidden = false; S.runs++;
 }
 function startUp(why){
-  state = 'up'; buzz(why==='bite'?35:15);
+  state = 'up'; reel(true); buzz(why==='bite'?35:15);
   if (why==='bite'){ SFX.bite(); say(pick(LINES.bite), 1600); }
   hint('Ora passa sui pesci per prenderli!', 1800);
 }
 function surface(){
-  state = 'fly'; SFX.splash(); splash(hook.x, 0, 30); hideHint();
+  state = 'fly'; reel(false); ramp(AMB, 0, .5); SFX.splash(); splash(hook.x, 0, 30); hideHint();
   camY = CAM_SURF;
   const n = caught.length;
   caught.forEach((c,i) => {
     flying.push({c, x:hook.x + (Math.random()-.5)*60, y:0, vx:(Math.random()-.5)*150, vy:-(400 + Math.random()*170),
       rot:Math.random()*6, vr:(Math.random()-.5)*7, delay:i*.12, done:false});
   });
-  if (n){ hint('Tocca i pesci in volo!', 1600); } else { setTimeout(endRun, 900); }
+  if (n){ hint('Tocca i pesci in volo!', 1600); SFX.jump(); if (!run.flySaid && S.runs<4){ run.flySaid=1; say(LINES.fly[0],1600); } } else { setTimeout(endRun, 900); }
 }
 function endRun(){
   if (state==='result') return;
@@ -236,7 +271,7 @@ function endRun(){
   const d = Math.round(run.deepest);
   const rec = d > S.best; if (rec) S.best = d;
   if (run.perfect) run.earn = Math.round(run.earn*1.2);
-  S.coins += run.earn; S.total += caught.length; save();
+  S.coins += run.earn; S.total += caught.length; save(); if (run.earn) SFX.coin();
   $('rTitle').textContent = (caught.length || run.earn) ? (rec ? 'Nuovo record!' : 'Bottino') : 'Niente da fare…';
   $('rEarn').textContent = '+'+fmt(run.earn); $('rDepth').textContent = d+' m';
   $('rHit').textContent = run.hit+'/'+caught.length;
@@ -304,7 +339,7 @@ function update(dt){
       const target = run.vDown*M; hook.vy += (target - hook.vy)*Math.min(1,dt*2.5);
       hook.y += hook.vy*dt;
       const d = hook.y/M; run.deepest = Math.max(run.deepest, d);
-      if (d >= run.maxD){ hook.y = run.maxD*M; startUp('max'); hint('Fine della lenza! Su!', 1400); }
+      if (d >= run.maxD){ hook.y = run.maxD*M; startUp('max'); say(LINES.maxline[0], 1600); }
       if (d > run.free){
         for (const f of fishes){ if (!f.caught && hit(f)){ grab(f); startUp('bite'); break; } }
       }
@@ -368,7 +403,7 @@ function getItem(it){
   it.got = true; const v = Math.round(it.it.v*run.luck); run.earn += v;
   run.list[it.it.id] = (run.list[it.it.id]||0)+1; if (!S.items[it.it.id]) run.newDex.push(it.it.id);
   S.items[it.it.id] = (S.items[it.it.id]||0)+1;
-  floater(it.x, it.y-20, '+'+fmt(v)); SFX.treasure(); buzz(25); say(it.it.say, 2800);
+  floater(it.x, it.y-20, '+'+fmt(v)); SFX.treasure(); buzz(25); say(it.it.say, 2800, it.it.vo);
 }
 function updateHud(){
   const d = Math.max(0, Math.round(hook.y/M));
@@ -455,11 +490,12 @@ function draw(){
   if (run && state!=='menu' && state!=='result'){
     const hy = state==='cast' ? -30 + Math.sin(time*3)*4 : hook.y, hx = state==='cast' ? tipX+6 : hook.x;
     ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=1.1; ctx.beginPath(); ctx.moveTo(tipX, tipY);
-    ctx.quadraticCurveTo((tipX+hx)/2, Math.min(tipY,hy)+ (state==='cast'?30:10), hx, hy); ctx.stroke();
+    const hk = SPR.amo ? SPR.amo.h*.38 : 0;
+    ctx.quadraticCurveTo((tipX+hx)/2, Math.min(tipY,hy)+ (state==='cast'?30:10), hx, hy-hk); ctx.stroke();
     if (state==='down'||state==='up'||state==='cast'){
       // pesci appesi
       caught.forEach((c,i) => { const s = SPR[c.id]; if (!s) return; const a = Math.sin(time*5+c.ph)*.35 + (i%2?.4:-.4);
-        ctx.save(); ctx.translate(hx, hy+6); ctx.rotate(Math.PI/2 + a); ctx.drawImage(s.r, 0, -s.h/2, s.w*.85, s.h*.85); ctx.restore(); });
+        ctx.save(); ctx.translate(hx, hy+(SPR.amo?SPR.amo.h*.6:6)); ctx.rotate(Math.PI/2 + a); ctx.drawImage(s.r, 0, -s.h/2, s.w*.85, s.h*.85); ctx.restore(); });
       drawHook(hx, hy);
     }
   }
@@ -478,17 +514,25 @@ function draw(){
     ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.strokeText(f.txt, f.x, f.y); ctx.fillStyle=f.col; ctx.fillText(f.txt, f.x, f.y); }
   ctx.globalAlpha=1; ctx.textAlign='left';
   ctx.restore();
-  // barra di potenza
+  // barra di potenza (pannello unico, testi senza sovrapposizioni)
   if (state==='cast'){
-    const w = 250, x = (LW-w)/2, y = LH*.80;
-    ctx.fillStyle='rgba(6,26,36,.85)'; rr(x-6,y-6,w+12,34,12); ctx.fill();
-    const pg = ctx.createLinearGradient(x,0,x+w,0); pg.addColorStop(0,'#4fc4c0'); pg.addColorStop(.85,'#ff8a2a'); pg.addColorStop(.9,'#f6c64f'); pg.addColorStop(1,'#f6c64f');
-    ctx.fillStyle=pg; rr(x,y,w*run.power,22,8); ctx.fill();
-    ctx.strokeStyle='rgba(246,198,79,.9)'; ctx.lineWidth=2; ctx.strokeRect(x+w*.9, y-3, w*.1, 28);
-    ctx.fillStyle='#f4efe4'; ctx.font='700 13px Barlow,sans-serif'; ctx.textAlign='center'; ctx.fillText('PERFETTO', x+w*.95, y+44); ctx.textAlign='left';
+    const w = 270, x = (LW-w)/2, y = LH*.74, bh = 20;
+    ctx.fillStyle='rgba(6,26,36,.88)'; rr(x-14, y-46, w+28, 92, 16); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=1; rr(x-14, y-46, w+28, 92, 16); ctx.stroke();
+    ctx.fillStyle='#f4efe4'; ctx.font='800 21px "Barlow Condensed",sans-serif'; ctx.textAlign='center';
+    ctx.fillText('TOCCA PER LANCIARE', LW/2, y-20);
+    ctx.fillStyle='rgba(255,255,255,.1)'; rr(x, y, w, bh, 8); ctx.fill();
+    const pg = ctx.createLinearGradient(x,0,x+w,0); pg.addColorStop(0,'#4fc4c0'); pg.addColorStop(.8,'#ff8a2a'); pg.addColorStop(1,'#f6c64f');
+    ctx.fillStyle=pg; rr(x, y, w*run.power, bh, 8); ctx.fill();
+    ctx.fillStyle='rgba(246,198,79,.25)'; ctx.fillRect(x+w*.9, y, w*.1, bh);
+    ctx.strokeStyle='#f6c64f'; ctx.lineWidth=2; ctx.strokeRect(x+w*.9, y-2, w*.1, bh+4);
+    ctx.fillStyle='#9fb4b6'; ctx.font='700 12px Barlow,sans-serif'; ctx.textAlign='left'; ctx.fillText('Corto', x, y+bh+17);
+    ctx.textAlign='right'; ctx.fillStyle='#f6c64f'; ctx.fillText('PERFETTO', x+w, y+bh+17); ctx.textAlign='left';
   }
 }
 function drawHook(x, y){
+  const s = SPR.amo;
+  if (s){ ctx.drawImage(s.r, x - s.w/2, y - s.h*.38, s.w, s.h); return; }
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle='#ff8a2a'; ctx.beginPath(); ctx.ellipse(0,-10,5,8,0,0,6.28); ctx.fill();
   ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(0,-14,5,3.5,0,0,6.28); ctx.fill();
@@ -512,12 +556,13 @@ $('bShopBack').onclick = () => { if (shopReturn==='menu') refreshMenu(); show(sh
 $('bAlbum').onclick = () => { renderAlbum(); show('album'); };
 $('bAlbumBack').onclick = () => { refreshMenu(); show('menu'); };
 $('bMenu').onclick = () => { state='menu'; refreshMenu(); show('menu'); };
-$('bMute').onclick = () => { S.muted = !S.muted; save(); refreshMenu(); };
+$('bMute').onclick = () => { setMuted(!S.muted); save(); refreshMenu(); };
+addEventListener('pointerdown', () => ac(), {passive:true});
 
 /* ---------- avvio + aggiornamento automatico ---------- */
 resize(); refreshMenu();
 loadAll().then(() => { buildSprites(); $('loading').classList.add('done'); requestAnimationFrame(frame);
-  if (!S.runs) setTimeout(()=>say('Ciao! Sono Costa. Andiamo a pescare?', 3000), 600); });
+  if (!S.runs) setTimeout(()=>say(LINES.greet[0], 3000), 600); });
 if ('serviceWorker' in navigator && location.protocol==='https:'){
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(()=>{});
   let reloaded = false;
