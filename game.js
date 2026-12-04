@@ -1,7 +1,7 @@
 /* Costa il Pescatore — Mondo 1: Lago alpino (prototipo) */
 (() => {
 'use strict';
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 /* ---------- dati ---------- */
 const FISH = [
@@ -30,13 +30,13 @@ const ITEMS = [
   {id:'forziere', vo:22, n:'Forziere',             v:650, a:420, b:820, w:52, say:'UN FORZIERE! Stasera offro io. Forse.'},
 ];
 const UPG = [
-  {id:'lenza', ic:'🧵', n:'Lenza',     d:l=>`Arrivi a <strong>${UPV.lenza[l]} m</strong>`,
+  {id:'lenza', val:l=>`${UPV.lenza[l]} m`, ic:'🧵', n:'Lenza',     d:l=>`Arrivi a <strong>${UPV.lenza[l]} m</strong>`,
    cost:[0,90,250,550,1100,2000,3500,5800,9000]},
-  {id:'amo',   ic:'🪝', n:'Amo',       d:l=>`Tiene <strong>${UPV.amo[l]} pesci</strong>`,
+  {id:'amo', val:l=>`${UPV.amo[l]} pesci`, ic:'🪝', n:'Amo',       d:l=>`Tiene <strong>${UPV.amo[l]} pesci</strong>`,
    cost:[0,120,350,800,1600,3200,6000]},
-  {id:'mulinello',ic:'⚙️', n:'Mulinello', d:l=>`Scendi a <strong>${UPV.mulinello[l]} m/s</strong>`,
+  {id:'mulinello', val:l=>`${UPV.mulinello[l]} m/s`, ic:'⚙️', n:'Mulinello', d:l=>`Scendi a <strong>${UPV.mulinello[l]} m/s</strong>`,
    cost:[0,80,260,650,1400,2800]},
-  {id:'esca',  ic:'🪱', n:'Esca',      d:l=>`Pesci rari e valore <strong>×${UPV.esca[l].toFixed(2)}</strong>`,
+  {id:'esca', val:l=>`×${UPV.esca[l].toFixed(2)}`, ic:'🪱', n:'Esca',      d:l=>`Più pesci rari, valore <strong>×${UPV.esca[l].toFixed(2)}</strong>`,
    cost:[0,200,600,1400,3000,6000]},
 ];
 const UPV = {
@@ -61,7 +61,7 @@ const pick = a => a[(Math.random()*a.length)|0];
 
 /* ---------- salvataggio ---------- */
 const SAVE_KEY = 'costa_pescatore_v1';
-const def = {coins:0,best:0,total:0,lv:{lenza:0,amo:0,mulinello:0,esca:0},dex:{},items:{},muted:false,runs:0};
+const def = {coins:0,best:0,total:0,lv:{lenza:0,amo:0,mulinello:0,esca:0},dex:{},items:{},runs:0,mus:70,sfx:90,voiceOn:true,vibOn:true};
 let S = def;
 try { S = Object.assign({}, def, JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')); S.lv = Object.assign({}, def.lv, S.lv); } catch(e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e) {} };
@@ -70,8 +70,9 @@ const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } 
 const IMG = {};
 const toLoad = ['sfondo_lago','sfondo_fondale','barca','amo',...FISH.map(f=>f.id),...ITEMS.map(i=>i.id)];
 function loadAll(){
+  let n = 0; const tick = () => { n++; const b = document.getElementById('ldBar'); if (b) b.style.width = Math.round(n/toLoad.length*100)+'%'; };
   return Promise.all(toLoad.map(id => new Promise(res => {
-    const im = new Image(); im.onload = () => { IMG[id] = im; res(); }; im.onerror = res; im.src = `assets/${id}.webp?v=1`;
+    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=1`;
   })));
 }
 // sprite pre-scalati (destra e sinistra) per disegno veloce
@@ -108,10 +109,10 @@ const VOICE_N = 25;
 function initAudio(){
   if (AC) return AC;
   try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return null; }
-  MASTER = AC.createGain(); MASTER.gain.value = S.muted ? 0 : 1; MASTER.connect(AC.destination);
-  MUS = AC.createGain(); MUS.gain.value = .32; MUS.connect(MASTER);
+  MASTER = AC.createGain(); MASTER.gain.value = 1; MASTER.connect(AC.destination);
+  MUS = AC.createGain(); MUS.gain.value = musBase(); MUS.connect(MASTER);
   AMB = AC.createGain(); AMB.gain.value = 0; AMB.connect(MASTER);
-  SFXG = AC.createGain(); SFXG.gain.value = .9; SFXG.connect(MASTER);
+  SFXG = AC.createGain(); SFXG.gain.value = S.sfx/100; SFXG.connect(MASTER);
   const load = (key, url) => fetch(url).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SND[key] = buf; onLoaded(key); }).catch(()=>{});
   SND_FILES.forEach(k => load(k, `assets/audio/${k}.mp3?v=1`));
   for (let i=0;i<VOICE_N;i++) load('v'+i, `assets/voce/${String(i).padStart(2,'0')}.mp3?v=1`);
@@ -131,15 +132,19 @@ function reel(on){
   if (on && !reelSrc && SND.reel){ reelSrc = AC.createBufferSource(); reelSrc.buffer = SND.reel; reelSrc.loop = true; const g = AC.createGain(); g.gain.value = .35; reelSrc.connect(g).connect(SFXG); reelSrc.start(); }
   if (!on && reelSrc){ try { reelSrc.stop(); } catch(e){} reelSrc = null; }
 }
-function voice(i){
-  if (!AC || !SND['v'+i]) return;
-  if (voiceSrc){ try { voiceSrc.stop(); } catch(e){} }
-  voiceSrc = AC.createBufferSource(); voiceSrc.buffer = SND['v'+i]; const g = AC.createGain(); g.gain.value = 1.15;
-  voiceSrc.connect(g).connect(MASTER); voiceSrc.start();
-  ramp(MUS, .1, .2); const me = voiceSrc;
-  voiceSrc.onended = () => { if (voiceSrc===me){ voiceSrc = null; ramp(MUS, .32, .8); } };
+const musBase = () => .45*S.mus/100;
+let voicePrio = 0;
+function voicePlaying(){ return !!voiceSrc; }
+function voice(i, prio=1){
+  if (!S.voiceOn || !AC || !SND['v'+i]) return 0;
+  if (voiceSrc){ if (prio <= voicePrio) return -1; try { voiceSrc.onended = null; voiceSrc.stop(); } catch(e){} }
+  const src = AC.createBufferSource(); src.buffer = SND['v'+i]; const g = AC.createGain(); g.gain.value = 1.2;
+  src.connect(g).connect(MASTER); src.start(); voiceSrc = src; voicePrio = prio;
+  ramp(MUS, musBase()*.25, .2); ramp(SFXG, S.sfx/100*.5, .15);
+  src.onended = () => { if (voiceSrc===src){ voiceSrc = null; voicePrio = 0; ramp(MUS, musBase(), .8); ramp(SFXG, S.sfx/100, .4); } };
+  return SND['v'+i].duration;
 }
-function setMuted(m){ S.muted = m; if (MASTER) MASTER.gain.value = m ? 0 : 1; }
+function applyVolumes(){ if (!AC) return; MUS.gain.value = musBase(); SFXG.gain.value = S.sfx/100; }
 // effetto di riserva se un file non c'è
 function tone(f, d=.12, type='sine', vol=.18, slide=0){
   const a = ac(); if (!a) return;
@@ -158,42 +163,63 @@ const SFX = {
   treasure:()=>{ play('treasure',.9); },
   buy:()=>{ play('coins',.6,1.2) || tone(600,.08,'triangle',.15,400); },
 };
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} };
+const buzz = ms => { if (!S.vibOn) return; try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} };
 
 /* ---------- UI ---------- */
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('it-IT');
 let sayT = 0;
-function say(t, ms=2400, vo){ if (Array.isArray(t)){ vo = t[1]; t = t[0]; } if (vo!=null) voice(vo); $('sayTxt').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(()=>$('say').classList.remove('on'), ms); }
+let sayPrio = 0, sayUntil = 0;
+function say(t, ms=2400, vo, prio=1){
+  if (Array.isArray(t)){ vo = t[1]; t = t[0]; }
+  const now = performance.now();
+  if (now < sayUntil && prio <= sayPrio) return false;      // Costa sta già parlando: non lo interrompo
+  let dur = 0;
+  if (vo!=null){ dur = voice(vo, prio); if (dur === -1) return false; }
+  ms = Math.max(ms, dur*1000 + 350);
+  sayPrio = prio; sayUntil = now + ms;
+  $('sayTxt').textContent = t; $('say').classList.add('on'); clearTimeout(sayT);
+  sayT = setTimeout(()=>{ $('say').classList.remove('on'); sayPrio = 0; }, ms);
+  return true;
+}
 let hintT = 0;
 function hint(t, ms=1800){ $('hint').textContent = t; $('hint').classList.add('on'); clearTimeout(hintT); if (ms) hintT = setTimeout(()=>$('hint').classList.remove('on'), ms); }
 function hideHint(){ $('hint').classList.remove('on'); }
-function show(id){ ['menu','result','shop','album'].forEach(p=>$(p).hidden = p!==id); }
+function show(id){
+  ['menu','result','shop','album','settings'].forEach(p=>$(p).hidden = p!==id);
+  document.body.classList.toggle('inmenu', id==='menu');
+  if (id==='menu') requestAnimationFrame(()=>document.body.style.setProperty('--cardH', document.querySelector('.menuCard').offsetHeight+'px'));
+}
 let shopReturn = 'menu';
 
 function refreshMenu(){
   $('mCoins').textContent = fmt(S.coins); $('mBest').textContent = S.best+' m';
-  $('mDex').textContent = Object.keys(S.dex).length+'/'+FISH.length; $('bMute').textContent = S.muted?'🔇':'🔊';
+  $('mDex').textContent = Object.keys(S.dex).length+'/'+FISH.length;
+  $('shopDot').hidden = !UPG.some(u => S.lv[u.id] < u.cost.length-1 && S.coins >= u.cost[S.lv[u.id]+1]);
 }
+const UPG_IMG = {lenza:'ui_lenza', amo:'ui_amo', mulinello:'ui_mulinello', esca:'ui_esca'};
 function renderShop(){
   $('sCoins').textContent = fmt(S.coins);
   $('shopList').innerHTML = UPG.map(u => {
     const l = S.lv[u.id], max = l >= u.cost.length-1, c = max ? 0 : u.cost[l+1];
     const pips = u.cost.map((_,i)=>`<i class="${i<=l?'on':''}"></i>`).join('');
-    return `<button class="up" data-u="${u.id}" ${max||S.coins<c?'disabled':''}>
-      <span class="ic">${u.ic}</span><span class="n">${u.n}</span>
-      <span class="c">${max?'MAX':`<i class="coin"></i>${fmt(c)}`}</span>
-      <span class="d">${u.d(l)}${max?'':` → ${u.d(l+1).replace(/<[^>]+>/g,'')}`}<span class="pips">${pips}</span></span></button>`;
+    const nx = max ? '' : ` <span class="nx">→ ${u.val(l+1)}</span>`;
+    const btn = max ? '<span class="buy max">Al massimo</span>'
+      : `<button class="buy" data-u="${u.id}" ${S.coins<c?'disabled':''}>${S.coins<c?'Servono':'Migliora'} <i class="coin"></i>${fmt(c)}</button>`;
+    return `<div class="up"><span class="ic"><img src="assets/${UPG_IMG[u.id]}.webp" alt=""></span>
+      <span class="n">${u.n}<em>Livello ${l+1}/${u.cost.length}</em></span>
+      <span class="d">${u.d(l)}${nx}</span><span class="pips">${pips}</span>${btn}</div>`;
   }).join('');
 }
 $('shopList').addEventListener('click', e => {
-  const b = e.target.closest('.up'); if (!b || b.disabled) return;
+  const b = e.target.closest('.buy'); if (!b || b.disabled || !b.dataset.u) return;
   const u = UPG.find(x=>x.id===b.dataset.u), l = S.lv[u.id], c = u.cost[l+1];
   if (S.coins < c) return; S.coins -= c; S.lv[u.id]++; save(); SFX.buy(); buzz(15); renderShop();
 });
 function renderAlbum(){
   const nf = Object.keys(S.dex).length, ni = Object.keys(S.items).length;
   $('aCount').textContent = `${nf}/${FISH.length} pesci · ${ni}/${ITEMS.length} tesori`;
+  setTimeout(()=>$('aBar').style.width = Math.round((nf+ni)/(FISH.length+ITEMS.length)*100)+'%', 60);
   $('aFish').innerHTML = FISH.map(f => { const k = S.dex[f.id]; return `<div class="${k?'':'no'}"><img src="assets/${f.id}.webp" alt=""><span>${k?f.n:'???'}</span><small>${k?`${k} presi · ${f.v}`:`da ${f.a} m`}</small></div>`; }).join('');
   $('aItems').innerHTML = ITEMS.map(i => { const k = S.items[i.id]; return `<div class="${k?'':'no'}"><img src="assets/${i.id}.webp" alt=""><span>${k?i.n:'???'}</span></div>`; }).join('');
 }
@@ -272,15 +298,22 @@ function endRun(){
   const rec = d > S.best; if (rec) S.best = d;
   if (run.perfect) run.earn = Math.round(run.earn*1.2);
   S.coins += run.earn; S.total += caught.length; save(); if (run.earn) SFX.coin();
-  $('rTitle').textContent = (caught.length || run.earn) ? (rec ? 'Nuovo record!' : 'Bottino') : 'Niente da fare…';
-  $('rEarn').textContent = '+'+fmt(run.earn); $('rDepth').textContent = d+' m';
+  $('rTitle').textContent = (caught.length || run.earn) ? (rec ? 'Nuovo record!' : 'Bel bottino') : 'Niente da fare…';
+  $('rKick').textContent = rec ? 'Record precedente superato' : (run.newDex.length ? run.newDex.length+' nuove scoperte' : 'Fine del lancio');
+  countUp($('rEarn'), run.earn); $('rDepth').textContent = d+' m'; $('rCount').textContent = caught.length;
   $('rHit').textContent = run.hit+'/'+caught.length;
   $('rList').innerHTML = Object.entries(run.list).map(([id,k]) => {
     const isNew = run.newDex.includes(id);
     return `<span class="it ${isNew?'new':''}"><img src="assets/${id}.webp" alt="">${k}×${isNew?' NUOVO':''}</span>`;
   }).join('') + (run.perfect ? '<span class="it new">Lancio perfetto +20%</span>' : '') || '<span class="muted">Il lago oggi non collabora.</span>';
   show('result');
-  if (rec && d>20) say(pick(LINES.record)); else if (!caught.length) say(pick(LINES.empty));
+  if (rec && d>20) say(pick(LINES.record), 2400, null, 2); else if (!caught.length) say(pick(LINES.empty));
+}
+
+function countUp(el, v){
+  const t0 = performance.now(), D = Math.min(1200, 300 + v*2);
+  const step = n => { const k = Math.min(1, (n-t0)/D); el.textContent = '+'+fmt(v*(1-Math.pow(1-k,3))); if (k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
 /* ---------- effetti ---------- */
@@ -396,14 +429,14 @@ function grab(f){
   run.combo++; run.comboT = 1.1;
   if (run.combo >= 3){ $('combo').textContent = 'COMBO ×'+run.combo; $('combo').classList.add('on'); }
   SFX.catch(Math.min(run.combo,10)); bubbles(hook.x, hook.y, 6); buzz(18);
-  if (f.f.id==='trota_oro') say(LINES.gold[0], 3000);
+  if (f.f.id==='trota_oro') say(LINES.gold[0], 3000, null, 3);
   if (caught.length >= run.cap && state==='up'){ say(pick(LINES.full), 1800); }
 }
 function getItem(it){
   it.got = true; const v = Math.round(it.it.v*run.luck); run.earn += v;
   run.list[it.it.id] = (run.list[it.it.id]||0)+1; if (!S.items[it.it.id]) run.newDex.push(it.it.id);
   S.items[it.it.id] = (S.items[it.it.id]||0)+1;
-  floater(it.x, it.y-20, '+'+fmt(v)); SFX.treasure(); buzz(25); say(it.it.say, 2800, it.it.vo);
+  floater(it.x, it.y-20, '+'+fmt(v)); SFX.treasure(); buzz(25); say(it.it.say, 2800, it.it.vo, 2);
 }
 function updateHud(){
   const d = Math.max(0, Math.round(hook.y/M));
@@ -556,11 +589,29 @@ $('bShopBack').onclick = () => { if (shopReturn==='menu') refreshMenu(); show(sh
 $('bAlbum').onclick = () => { renderAlbum(); show('album'); };
 $('bAlbumBack').onclick = () => { refreshMenu(); show('menu'); };
 $('bMenu').onclick = () => { state='menu'; refreshMenu(); show('menu'); };
-$('bMute').onclick = () => { setMuted(!S.muted); save(); refreshMenu(); };
+$('bSet').onclick = () => { openSettings(); show('settings'); };
+$('bSetBack').onclick = () => { resetArm = 0; refreshMenu(); show('menu'); };
+let resetArm = 0;
+function openSettings(){
+  $('sMus').value = S.mus; $('sSfx').value = S.sfx; $('sVoice').checked = S.voiceOn; $('sVib').checked = S.vibOn;
+  $('bReset').classList.remove('sure'); $('bReset').textContent = 'Azzera'; $('resetTxt').textContent = 'Monete, attrezzatura e album';
+  $('ver').textContent = 'Costa il Pescatore · versione '+VERSION;
+}
+$('sMus').oninput = e => { S.mus = +e.target.value; applyVolumes(); save(); };
+$('sSfx').oninput = e => { S.sfx = +e.target.value; applyVolumes(); save(); };
+$('sSfx').onchange = () => SFX.coin();
+$('sVoice').onchange = e => { S.voiceOn = e.target.checked; save(); if (S.voiceOn) say(LINES.greet[0], 2600, null, 3); };
+$('sVib').onchange = e => { S.vibOn = e.target.checked; save(); buzz(40); };
+$('bReset').onclick = () => {
+  if (!resetArm){ resetArm = 1; $('bReset').classList.add('sure'); $('bReset').textContent = 'Sicuro?'; $('resetTxt').textContent = 'Tocca di nuovo per cancellare tutto'; return; }
+  const keep = {mus:S.mus, sfx:S.sfx, voiceOn:S.voiceOn, vibOn:S.vibOn};
+  S = Object.assign(JSON.parse(JSON.stringify(def)), keep); S.lv = {lenza:0,amo:0,mulinello:0,esca:0}; save();
+  resetArm = 0; openSettings(); $('resetTxt').textContent = 'Fatto: si riparte da zero';
+};
 addEventListener('pointerdown', () => ac(), {passive:true});
 
 /* ---------- avvio + aggiornamento automatico ---------- */
-resize(); refreshMenu();
+resize(); refreshMenu(); show('menu');
 loadAll().then(() => { buildSprites(); $('loading').classList.add('done'); requestAnimationFrame(frame);
   if (!S.runs) setTimeout(()=>say(LINES.greet[0], 3000), 600); });
 if ('serviceWorker' in navigator && location.protocol==='https:'){
