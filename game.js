@@ -1,7 +1,7 @@
 /* Costa il Pescatore — Mondo 1: Lago alpino (prototipo) */
 (() => {
 'use strict';
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 /* ---------- dati ---------- */
 const FISH = [
@@ -115,7 +115,7 @@ function initAudio(){
   SFXG = AC.createGain(); SFXG.gain.value = S.sfx/100; SFXG.connect(MASTER);
   const load = (key, url) => fetch(url).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SND[key] = buf; onLoaded(key); }).catch(()=>{});
   SND_FILES.forEach(k => load(k, `assets/audio/${k}.mp3?v=1`));
-  for (let i=0;i<VOICE_N;i++) load('v'+i, `assets/voce/${String(i).padStart(2,'0')}.mp3?v=1`);
+  for (let i=0;i<VOICE_N;i++) load('v'+i, `assets/voce/${String(i).padStart(2,'0')}.mp3?v=2`);
   return AC;
 }
 function ac(){ const a = initAudio(); if (a && a.state==='suspended') a.resume(); return a; }
@@ -137,11 +137,11 @@ let voicePrio = 0;
 function voicePlaying(){ return !!voiceSrc; }
 function voice(i, prio=1){
   if (!S.voiceOn || !AC || !SND['v'+i]) return 0;
-  if (voiceSrc){ if (prio <= voicePrio) return -1; try { voiceSrc.onended = null; voiceSrc.stop(); } catch(e){} }
+  if (voiceSrc) return -1;                                  // mai interrompere Costa mentre parla
   const src = AC.createBufferSource(); src.buffer = SND['v'+i]; const g = AC.createGain(); g.gain.value = 1.2;
   src.connect(g).connect(MASTER); src.start(); voiceSrc = src; voicePrio = prio;
   ramp(MUS, musBase()*.25, .2); ramp(SFXG, S.sfx/100*.5, .15);
-  src.onended = () => { if (voiceSrc===src){ voiceSrc = null; voicePrio = 0; ramp(MUS, musBase(), .8); ramp(SFXG, S.sfx/100, .4); } };
+  src.onended = () => { if (voiceSrc===src){ voiceSrc = null; voicePrio = 0; ramp(MUS, musBase(), .8); ramp(SFXG, S.sfx/100, .4); setTimeout(flushSay, 250); } };
   return SND['v'+i].duration;
 }
 function applyVolumes(){ if (!AC) return; MUS.gain.value = musBase(); SFXG.gain.value = S.sfx/100; }
@@ -169,19 +169,22 @@ const buzz = ms => { if (!S.vibOn) return; try { navigator.vibrate && navigator.
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('it-IT');
 let sayT = 0;
-let sayPrio = 0, sayUntil = 0;
+let sayUntil = 0, pending = null;
+// Costa non viene mai interrotto: le battute normali durante una frase si saltano,
+// quelle importanti (prio >= 2) aspettano in coda e partono appena finisce.
 function say(t, ms=2400, vo, prio=1){
   if (Array.isArray(t)){ vo = t[1]; t = t[0]; }
-  const now = performance.now();
-  if (now < sayUntil && prio <= sayPrio) return false;      // Costa sta già parlando: non lo interrompo
+  const busy = voicePlaying() || performance.now() < sayUntil;
+  if (busy){ if (prio >= 2 && (!pending || prio >= pending.prio)) pending = {t, ms, vo, prio}; return false; }
   let dur = 0;
-  if (vo!=null){ dur = voice(vo, prio); if (dur === -1) return false; }
-  ms = Math.max(ms, dur*1000 + 350);
-  sayPrio = prio; sayUntil = now + ms;
+  if (vo!=null){ dur = voice(vo, prio); if (dur === -1){ if (prio >= 2) pending = {t, ms, vo, prio}; return false; } }
+  ms = Math.max(ms, dur*1000 + 400);
+  sayUntil = performance.now() + ms;
   $('sayTxt').textContent = t; $('say').classList.add('on'); clearTimeout(sayT);
-  sayT = setTimeout(()=>{ $('say').classList.remove('on'); sayPrio = 0; }, ms);
+  sayT = setTimeout(()=>{ $('say').classList.remove('on'); setTimeout(flushSay, 200); }, ms);
   return true;
 }
+function flushSay(){ if (!pending || voicePlaying() || performance.now() < sayUntil) return; const p = pending; pending = null; say(p.t, p.ms, p.vo, p.prio); }
 let hintT = 0;
 function hint(t, ms=1800){ $('hint').textContent = t; $('hint').classList.add('on'); clearTimeout(hintT); if (ms) hintT = setTimeout(()=>$('hint').classList.remove('on'), ms); }
 function hideHint(){ $('hint').classList.remove('on'); }
@@ -264,7 +267,7 @@ function newRun(){
 }
 
 function startCast(){
-  ac(); newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true;
+  ac(); pending = null; newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true;
   camY = CAM_SURF; hideHint(); updateHud();
 }
 function doCast(){
