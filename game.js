@@ -1,7 +1,7 @@
 /* Costa il Pescatore — Mondo 1: Lago alpino (prototipo) */
 (() => {
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 /* ---------- dati ---------- */
 const FISH = [
@@ -289,7 +289,7 @@ function surface(){
     flying.push({c, x:hook.x + (Math.random()-.5)*60, y:0, vx:(Math.random()-.5)*150, vy:-(400 + Math.random()*170),
       rot:Math.random()*6, vr:(Math.random()-.5)*7, delay:i*.12, done:false});
   });
-  if (n){ hint('Tocca i pesci in volo!', 1600); SFX.jump(); if (!run.flySaid && S.runs<4){ run.flySaid=1; say(LINES.fly[0],1600); } } else { setTimeout(endRun, 900); }
+  if (n){ SFX.jump(); } else { setTimeout(endRun, 900); }
 }
 function endRun(){
   if (state==='result') return;
