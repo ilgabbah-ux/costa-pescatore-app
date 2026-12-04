@@ -114,12 +114,12 @@ const UPG = [
 ];
 const upCost = (u, l) => Math.round(u.cost[l] * (BAL.costMul||1) / 10) * 10;
 const COSTUMES = [
-  {id:'base',   n:'Felpa nera',          en:'Black hoodie',     img:'barca',        tip:[.919,.004], bonus:'', bonusEn:'',                       price:0},
-  {id:'enduro', n:'Maglia Enduro',       en:'Enduro jersey',    img:'barca_enduro', tip:[.921,0],    bonus:'+5% monete', bonusEn:'+5% coins',  cm:1.05,      price:1500},
-  {id:'giallo', n:'Impermeabile giallo', en:'Yellow raincoat',  img:'barca_giallo', tip:[.921,0],    bonus:'Più pesci rari', bonusEn:'More rare fish', rare:1.25, price:3500},
-  {id:'pirata', n:'Capitano Pirata',     en:'Pirate Captain',   img:'barca_pirata', tip:[.896,.088], bonus:'+15% monete', bonusEn:'+15% coins', cm:1.15,     perle:250, pass:1},
-  {id:'muta',   n:'Muta da sub',         en:'Wetsuit',          img:'barca_muta',   tip:[.92,0],     bonus:'Scendi più veloce del 15%', bonusEn:'Sink 15% faster', fast:1.15, price:2500},
-  {id:'squalo', n:'Costume Squalo Easy', en:'Easy Shark costume', img:'barca_squalo', tip:[.92,0],   bonus:'+25% monete al mare', bonusEn:'+25% coins at sea', sea:1.25, boss:'mare'},
+  {id:'base',   n:'Felpa nera',          en:'Black hoodie',     img:'barca',        tip:[.923,0], bonus:'', bonusEn:'',                       price:0},
+  {id:'enduro', n:'Maglia Enduro',       en:'Enduro jersey',    img:'barca_enduro', tip:[.923,0],    bonus:'+5% monete', bonusEn:'+5% coins',  cm:1.05,      price:1500},
+  {id:'giallo', n:'Impermeabile giallo', en:'Yellow raincoat',  img:'barca_giallo', tip:[.958,0],    bonus:'Più pesci rari', bonusEn:'More rare fish', rare:1.25, price:3500},
+  {id:'pirata', n:'Capitano Pirata',     en:'Pirate Captain',   img:'barca_pirata', tip:[.923,0], bonus:'+15% monete', bonusEn:'+15% coins', cm:1.15,     perle:250, pass:1},
+  {id:'muta',   n:'Muta da sub',         en:'Wetsuit',          img:'barca_muta',   tip:[.923,0],     bonus:'Scendi più veloce del 15%', bonusEn:'Sink 15% faster', fast:1.15, price:2500},
+  {id:'squalo', n:'Costume Squalo Easy', en:'Easy Shark costume', img:'barca_squalo', tip:[.923,0],   bonus:'+25% monete al mare', bonusEn:'+25% coins at sea', sea:1.25, boss:'mare'},
 ];
 const PRODUCTS = [
   {id:'pass_pescatore', n:'Pass del Pescatore', d:'Monete ×2 per sempre e costume Capitano Pirata', price:'2,99 €', kind:'pass'},
@@ -221,7 +221,7 @@ const toLoad = ['sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','s
 function loadAll(){
   let n = 0; const tick = () => { n++; const b = document.getElementById('ldBar'); if (b) b.style.width = Math.round(n/toLoad.length*100)+'%'; };
   return Promise.all(toLoad.map(id => new Promise(res => {
-    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=3`;
+    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=4`;
   })));
 }
 const SPR = {};
@@ -1088,12 +1088,12 @@ function boatPose(){
 }
 function rodTip(){
   const c0 = costume(), s = SPR[c0.img] || SPR.barca, c = SPR[c0.img] ? c0 : COSTUMES[0], base = SPR.barca; if (!s) return {x:LW*.3+80, y:-60};
-  const {bx, by} = boatPose(), bottom = by + (base?base.h:80)*.22, top = bottom - s.h;
+  const {bx, by} = boatPose(), bottom = by + BOAT_W*.104, top = bottom - s.h;
   return {x: bx - BOAT_W/2 + c.tip[0]*BOAT_W, y: top + c.tip[1]*s.h};
 }
 function drawBoat(){
   const s = boatSprite(), base = SPR.barca; if (!s || camY > 140) return;
-  const {bx, by, rock} = boatPose(), bottom = by + (base?base.h:80)*.22;
+  const {bx, by, rock} = boatPose(), bottom = by + BOAT_W*.104;
   ctx.save(); ctx.translate(bx, bottom); ctx.rotate(rock); ctx.drawImage(s.r, -BOAT_W/2, -s.h, BOAT_W, s.h); ctx.restore();
 }
 function drawHook(x, y){
@@ -1118,7 +1118,7 @@ function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,Math.
 
 /* ====================== LOOP ====================== */
 let last = performance.now();
-function frame(now){ const dt = Math.min(.05, (now-last)/1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
+function frame(now){ const dt = window.__freeze ? 0 : Math.min(.05, (now-last)/1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
 
 /* ====================== PULSANTI ====================== */
 $('bPlay').onclick = startCast; $('bAgain').onclick = startCast;
@@ -1224,5 +1224,5 @@ window.__costaBack = () => {
 };
 window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} cloudSave(true); scheduleNotifs(); };
 window.__costaResume = () => { try { AC && AC.resume(); } catch(e){} };
-window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}};
+window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}, get cam(){return camY;}, set cam(v){camY=v;}};
 })();

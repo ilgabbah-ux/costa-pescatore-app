@@ -1,6 +1,6 @@
 # Costa il Pescatore: pubblicazione su Google Play
 
-Pacchetto: `com.gabbah.costapescatore` · versione 1.2.0 (3) · Android 8 e successivi · target API 36
+Pacchetto: `com.gabbah.costapescatore` · versione 1.2.1 (4) · Android 8 e successivi · target API 36
 
 ## File
 - `download/CostaPescatore.aab`: da caricare nella Play Console.
