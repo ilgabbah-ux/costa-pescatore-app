@@ -1,6 +1,6 @@
 # Costa il Pescatore: pubblicazione su Google Play
 
-Pacchetto: `com.gabbah.costapescatore` · versione 1.1.0 (2) · Android 8 e successivi · target API 36
+Pacchetto: `com.gabbah.costapescatore` · versione 1.2.0 (3) · Android 8 e successivi · target API 36
 
 ## File
 - `download/CostaPescatore.aab`: da caricare nella Play Console.
@@ -43,6 +43,14 @@ Ora l'app usa gli **ID di prova di Google**: i video si vedono ma sono finti e n
 1. Play Console → Crescita → **Servizi per i giochi di Play** → Configura (usa la stessa app).
 2. Crea due classifiche: **Profondità record** (valori interi, più alti meglio) e **Bottino migliore** (interi, più alti meglio).
 3. Mandami l'ID dei servizi (numero) e i due ID classifica (iniziano con `Cgk…`): li metto in `strings.xml` e il pulsante "Classifica Google Play" si accende. Finché sono vuoti, il gioco usa le sue classifiche interne (record per mondo, torneo del weekend, "Sfida un amico").
+
+## Salvataggio nel cloud
+- Con Play Games configurato (vedi sopra) attiva anche **Partite salvate** (Play Console → Servizi per i giochi di Play → Proprietà → Partite salvate: Sì). Il gioco salva da solo nel cloud e, su un telefono nuovo, riprende la partita più avanti.
+- Senza Play Games: Opzioni → **Salvataggio → Copia** dà un codice da tenere (es. su WhatsApp); su un altro telefono Opzioni → **Carica** e lo incolli.
+- Il Pass si recupera sempre da solo (è un acquisto non consumabile).
+
+## Notifiche
+Promemoria locali, senza server: premio del giorno alle 18:30 (se non ritirato) e torneo del weekend il sabato alle 10:30. Al primo avvio Android chiede il permesso. In "Sicurezza dei dati" non cambia nulla.
 
 ## Bilanciamento senza aggiornare l'app
 Il file `balance.json` sul sito regola densità e valore dei pesci, ostacoli, prezzi, bonus profondità, premi del torneo e può forzare un evento (`easy`, `rari`, `tesori`, `none`). I tester copiano i loro numeri da Opzioni → "Statistiche per i test" e li mandano: con quelli si tarano i valori.

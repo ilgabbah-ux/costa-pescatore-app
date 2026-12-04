@@ -263,3 +263,4 @@ body.inmenu #logo{max-height:min(18vh,170px)}
 #result .row2 .btn2 img{display:none}
 #rList{max-height:120px;overflow:auto}
 .tier .buy{grid-column:auto;grid-row:auto;justify-self:end;margin:0}
+#impTxt{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.3);color:inherit;padding:8px;font:600 13px Barlow,sans-serif;margin-right:8px}

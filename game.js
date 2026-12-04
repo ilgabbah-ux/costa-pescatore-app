@@ -1,7 +1,7 @@
 /* Costa il Pescatore — gioco completo: 2 mondi, missioni, premio del giorno, boss, ostacoli, tutorial, costumi, Perle */
 (() => {
 'use strict';
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 /* ====================== DATI ====================== */
 // id, nome, valore, profondità min/max (m), larghezza, velocità, peso spawn
@@ -88,7 +88,17 @@ const WORLDS = [
    boss:{id:'squalo', n:'Squalo Easy', en:'Easy Shark', w:330, hp:5, v:8500, d:380, vo:44, txt:'Lo Squalo Easy! Ve l\'avevo detto che era un giro easy!', txtEn:'The Easy Shark! I told you it was an easy ride!'},
    unlock:{best:400, dex:8, from:'fiume'}},
 ];
+const POWERS = {
+  bolla:   {w:42, dur:5, col:'120,230,255', vo:61, it:'Bolla! Per un po\' i pesci non mi vedono.', en:'Bubble! The fish can\'t see me for a while.'},
+  calamita:{w:44, dur:7, col:'255,110,90',  vo:62, it:'Calamita! Venite qui, pesci e tesori!', en:'Magnet! Come here, fish and treasures!'},
+  doppio:  {w:40, dur:8, col:'255,210,80',  vo:63, it:'Doppio! Ogni pesce vale il doppio.', en:'Double! Every fish is worth twice as much.'},
+};
 const ALLFISH = [...FISH_LAGO, ...FISH_FIUME, ...FISH_MARE];
+// comportamenti: branco, scatto, onda, agguato (dalle rocce), lento
+const BEH = {sardina:'school', boga:'school', sgombro:'school', alborella:'school', triotto:'school',
+  pescespada:'dash', aspio:'dash', luccio:'dash', ricciola:'dash', tonno:'dash', tonno_oro:'dash', trota_oro:'dash', iridea:'dash',
+  anguilla:'wave', murena:'lurk', cernia:'slow', pescegatto:'slow', bottatrice:'slow', siluro:'slow', tinca:'slow', carpa:'slow', storione:'slow'};
+ALLFISH.forEach(f => f.beh = BEH[f.id] || '');
 const fishById = id => ALLFISH.find(f=>f.id===id);
 const UPV = {
   lenza:[50,90,140,200,280,380,500,650,820],
@@ -108,6 +118,8 @@ const COSTUMES = [
   {id:'enduro', n:'Maglia Enduro',       en:'Enduro jersey',    img:'barca_enduro', tip:[.921,0],    bonus:'+5% monete', bonusEn:'+5% coins',  cm:1.05,      price:1500},
   {id:'giallo', n:'Impermeabile giallo', en:'Yellow raincoat',  img:'barca_giallo', tip:[.921,0],    bonus:'Più pesci rari', bonusEn:'More rare fish', rare:1.25, price:3500},
   {id:'pirata', n:'Capitano Pirata',     en:'Pirate Captain',   img:'barca_pirata', tip:[.896,.088], bonus:'+15% monete', bonusEn:'+15% coins', cm:1.15,     perle:250, pass:1},
+  {id:'muta',   n:'Muta da sub',         en:'Wetsuit',          img:'barca_muta',   tip:[.92,0],     bonus:'Scendi più veloce del 15%', bonusEn:'Sink 15% faster', fast:1.15, price:2500},
+  {id:'squalo', n:'Costume Squalo Easy', en:'Easy Shark costume', img:'barca_squalo', tip:[.92,0],   bonus:'+25% monete al mare', bonusEn:'+25% coins at sea', sea:1.25, boss:'mare'},
 ];
 const PRODUCTS = [
   {id:'pass_pescatore', n:'Pass del Pescatore', d:'Monete ×2 per sempre e costume Capitano Pirata', price:'2,99 €', kind:'pass'},
@@ -153,6 +165,10 @@ const LINES = { // [testo, file voce, testo inglese]
   evTour:[['Torneo del weekend! Vediamo chi va più giù.',54,'Weekend tournament! Let\'s see who goes deepest.']],
   reward:[['Grazie! Ecco il bottino raddoppiato.',55,'Thanks! Here\'s your loot, doubled.']],
   challenge:[['Ti sfido: batti il mio record, se ci riesci!',59,'I challenge you: beat my record, if you can!']],
+  medusa:[['Le meduse non si pescano: pungono! Schivale.',64,'You can\'t catch jellyfish: they sting! Dodge them.']],
+  muta:[['Muta da sub: ora vado giù come un sasso.',65,'Wetsuit on: now I sink like a stone.']],
+  squaloCos:[['Il costume da Squalo Easy! Ora mi temono tutti.',66,'The Easy Shark costume! Now everyone fears me.']],
+  powerTip:[['Prendi bolle, calamite e monete d\'oro: ti danno una mano!',67,'Grab bubbles, magnets and gold coins: they give you a hand!']],
 };
 const pick = a => a[(Math.random()*a.length)|0];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
@@ -184,7 +200,7 @@ const I18N = {
   sfx:['Effetti sonori','Sound effects'], sfxD:['Tuffi, mulinello, monete','Splashes, reel, coins'], voice:['Voce di Costa','Costa\'s voice'], voiceD:['Le battute parlate','Spoken lines'],
   vib:['Vibrazione','Vibration'], vibD:['Quando abbocca e quando colpisci','On bites and hits'], lang:['Lingua','Language'], tut:['Rivedi il tutorial','Replay the tutorial'],
   tutD:['Riparte al prossimo lancio','Starts on your next cast'], tutB:['Rivedi','Replay'], stats:['Statistiche per i test','Stats for testers'], statsD:['Copia i tuoi numeri e mandali a Costa','Copy your numbers and send them to Costa'],
-  copy:['Copia','Copy'], reset:['Azzera i progressi','Reset progress'], tour:['Torneo','Tournament'], records:['Record','Records'], gplay:['Classifica Google Play','Google Play ranking'],
+  copy:['Copia','Copy'], saveT:['Salvataggio','Save'], saveD:['Copia il codice per spostare la partita su un altro telefono','Copy the code to move your game to another phone'], export:['Copia','Copy'], import:['Carica','Load'], load:['Carica','Load'], reset:['Azzera i progressi','Reset progress'], tour:['Torneo','Tournament'], records:['Record','Records'], gplay:['Classifica Google Play','Google Play ranking'],
   loading:['Costa sta preparando le esche…','Costa is getting the bait ready…'],
 };
 function applyLang(){
@@ -200,8 +216,8 @@ const unlockTxt = w => { const f = WORLDS.find(x=>x.id===w.unlock.from); return 
 
 /* ====================== IMMAGINI ====================== */
 const IMG = {};
-const toLoad = ['sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','sfondo_mare','fondale_mare','barca','barca_esulta','barca_enduro','barca_giallo','barca_pirata','amo',
-  ...ALLFISH.map(f=>f.id), ...ITEMS.map(i=>i.id), ...Object.keys(OBST), ...WORLDS.map(w=>w.boss.id).filter(id=>!fishById(id))];
+const toLoad = ['sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','sfondo_mare','fondale_mare','barca','barca_esulta','barca_enduro','barca_giallo','barca_pirata','barca_muta','barca_squalo','amo',
+  ...ALLFISH.map(f=>f.id), ...ITEMS.map(i=>i.id), ...Object.keys(OBST), ...Object.keys(POWERS).map(k=>'pw_'+k), ...WORLDS.map(w=>w.boss.id).filter(id=>!fishById(id))];
 function loadAll(){
   let n = 0; const tick = () => { n++; const b = document.getElementById('ldBar'); if (b) b.style.width = Math.round(n/toLoad.length*100)+'%'; };
   return Promise.all(toLoad.map(id => new Promise(res => {
@@ -233,14 +249,15 @@ function buildSprites(){
   Object.entries(OBST).forEach(([k,o])=>prerender(k,o.w));
   COSTUMES.forEach(c=>prerender(c.img,BOAT_W)); prerender('barca_esulta',BOAT_W); prerender('amo',12);
   WORLDS.forEach(w=>prerender(w.boss.id, w.boss.w, 'boss_'+w.id));
+  Object.entries(POWERS).forEach(([k,p])=>prerender('pw_'+k, p.w));
 }
 addEventListener('resize', resize);
 
 /* ====================== AUDIO ====================== */
 let AC = null, MASTER, MUS, AMB, SFXG, musicSrc = null, ambSrc = null, reelSrc = null, voiceSrc = null;
 const SND = {};
-const SND_FILES = ['splash','reel','bite','jump','pop','treasure','coins','ambient','musica','bigfish'];
-const VOICE_N = 61;
+const SND_FILES = ['splash','reel','bite','jump','pop','treasure','coins','ambient','musica','musica_fiume','musica_mare','bigfish'];
+const VOICE_N = 68;
 function initAudio(){
   if (AC) return AC;
   try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return null; }
@@ -261,8 +278,16 @@ function loadVoices(){
       .then(buf => { if (voiceLang === lang) SND['v'+i] = buf; }).catch(()=>{}); }
 }
 function ac(){ const a = initAudio(); if (a && a.state==='suspended') a.resume(); return a; }
-function onLoaded(k){ if (k==='musica') startMusic(); if (k==='ambient') startAmb(); }
-function startMusic(){ if (!AC || musicSrc || !SND.musica) return; musicSrc = AC.createBufferSource(); musicSrc.buffer = SND.musica; musicSrc.loop = true; musicSrc.connect(MUS); musicSrc.start(); }
+const trackOf = id => id==='fiume' ? 'musica_fiume' : id==='mare' ? 'musica_mare' : 'musica';
+let musicKey = null, musicGain = null;
+function onLoaded(k){ if (k===trackOf(S.world) || (k==='musica' && !musicSrc)) startMusic(); if (k==='ambient') startAmb(); }
+function startMusic(){ // musica diversa per ogni mondo, con dissolvenza
+  if (!AC) return; let k = trackOf(S.world); if (!SND[k]) k = 'musica'; if (!SND[k] || k === musicKey) return;
+  const old = musicSrc, og = musicGain;
+  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = SND[k]; src.loop = true; g.gain.value = 0; src.connect(g).connect(MUS); src.start();
+  g.gain.setTargetAtTime(1, AC.currentTime, .6); musicSrc = src; musicGain = g; musicKey = k;
+  if (old){ og.gain.setTargetAtTime(0, AC.currentTime, .5); setTimeout(()=>{ try { old.stop(); } catch(e){} }, 2500); }
+}
 function startAmb(){ if (!AC || ambSrc || !SND.ambient) return; ambSrc = AC.createBufferSource(); ambSrc.buffer = SND.ambient; ambSrc.loop = true; ambSrc.connect(AMB); ambSrc.start(); }
 function play(k, vol=1, rate=1){
   if (!AC || !SND[k]) return null; const src = AC.createBufferSource(), g = AC.createGain();
@@ -464,7 +489,7 @@ function maybeEventLine(){
 $('worlds').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const w = WORLDS.find(x=>x.id===b.dataset.w);
   if (!worldOpen(w)){ toast(tr('Si sblocca con: ','Unlocks with: ')+unlockTxt(w)); return; }
-  if (S.world !== w.id){ S.world = w.id; save(); if (w.id==='fiume') say(LINES.river[0], 2400, null, 2); if (w.id==='mare') say(LINES.sea[0], 2600, null, 2); refreshMenu(); }
+  if (S.world !== w.id){ S.world = w.id; save(); if (w.id==='fiume') say(LINES.river[0], 2400, null, 2); if (w.id==='mare') say(LINES.sea[0], 2600, null, 2); startMusic(); refreshMenu(); }
 });
 
 /* ====================== CLASSIFICA ====================== */
@@ -534,10 +559,11 @@ function renderShop(){
     }).join('');
   } else if (shopTab==='costumi'){
     h = COSTUMES.map(c => {
-      const own = S.cos.includes(c.id) || (c.pass && S.pass), sel = S.cosSel===c.id;
+      const own = S.cos.includes(c.id) || (c.pass && S.pass) || (c.boss && S.bosses[c.boss]), sel = S.cosSel===c.id;
       let btn;
       if (sel) btn = `<span class="buy max">${tr('Indossato','Wearing')}</span>`;
       else if (own) btn = `<button class="buy" data-c="${c.id}">${tr('Indossa','Wear')}</button>`;
+      else if (c.boss) btn = `<span class="buy max">${tr('Prendi lo Squalo Easy','Catch the Easy Shark')}</span>`;
       else if (c.price) btn = `<button class="buy" data-c="${c.id}" ${S.coins<c.price?'disabled':''}>${tr('Compra','Buy')} <i class="coin"></i>${fmt(c.price)}</button>`;
       else btn = `<button class="buy perla" data-c="${c.id}" ${S.perle<c.perle?'disabled':''}>${tr('Compra','Buy')} <i class="pearl"></i>${c.perle}</button>`;
       return `<div class="up cos ${sel?'sel':''}"><span class="ic wide"><img src="assets/${c.img}.webp" alt=""></span>
@@ -559,9 +585,9 @@ $('shopTabs').addEventListener('click', e => { const b = e.target.closest('butto
 $('shopList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.u){ const u = UPG.find(x=>x.id===b.dataset.u), l = S.lv[u.id], c = upCost(u, l+1); if (S.coins < c) return; S.coins -= c; S.lv[u.id]++; SFX.buy(); buzz(15); }
-  else if (b.dataset.c){ const c = COSTUMES.find(x=>x.id===b.dataset.c); const own = S.cos.includes(c.id) || (c.pass && S.pass);
+  else if (b.dataset.c){ const c = COSTUMES.find(x=>x.id===b.dataset.c); const own = S.cos.includes(c.id) || (c.pass && S.pass) || (c.boss && S.bosses[c.boss]);
     if (!own){ if (c.price){ if (S.coins < c.price) return; S.coins -= c.price; } else { if (S.perle < c.perle) return; S.perle -= c.perle; } S.cos.push(c.id); SFX.buy(); }
-    S.cosSel = c.id; say(LINES.costume[0], 2400, null, 2); buzz(20); }
+    S.cosSel = c.id; say((c.id==='muta' ? LINES.muta : c.id==='squalo' ? LINES.squaloCos : LINES.costume)[0], 2400, null, 2); buzz(20); }
   else if (b.dataset.x){ const x = PERLE_SHOP.find(p=>p.id===b.dataset.x); if (S.perle < x.cost) return; S.perle -= x.cost;
     if (x.id==='esca_oro') S.escaOro = 1; else S.coins += 2500; SFX.buy(); buzz(20); toast(nm(x)+tr(' attivato',' activated')); }
   else if (b.dataset.p){ buyProduct(b.dataset.p); return; }
@@ -609,7 +635,7 @@ window.onCostaAdsReady = () => { if (current==='result') $('bDouble').hidden = !
 /* ====================== STATO DI GIOCO ====================== */
 const M = 12, BOTTOM_M = 840;
 let state = 'menu', camY = 0, time = 0, cheer = 0, rodKick = 0, idleT = 0, darkness = 0;
-let hook = {x:200,y:0,tx:200,vy:0}, fishes = [], items = [], obst = [], boss = null, caught = [], flying = [], parts = [], floaters = [], run = null;
+let hook = {x:200,y:0,tx:200,vy:0}, powers = [], flash = 0, fishes = [], items = [], obst = [], boss = null, caught = [], flying = [], parts = [], floaters = [], run = null;
 const camSurf = () => -W().waterY + 4;
 camY = camSurf();
 let WG = {};
@@ -618,13 +644,14 @@ function newRun(){
   const w = W(), maxD = UPV.lenza[S.lv.lenza], cos = costume();
   const ev = curEvent() || {};
   const luck = UPV.esca[S.lv.esca] * (S.escaOro ? 1.3 : 1) * (cos.rare || 1) * (ev.rare || 1);
-  run = {w, maxD, cap:UPV.amo[S.lv.amo], vDown:UPV.mulinello[S.lv.mulinello], luck, ev, tval:ev.treasure||1, fval:BAL.fishValue||1,
-         mult:(S.pass?2:1) * (cos.cm||1) * (S.escaOro?2:1) * (ev.coin||1), escaOro:!!S.escaOro,
+  run = {w, maxD, cap:UPV.amo[S.lv.amo], vDown:UPV.mulinello[S.lv.mulinello]*(cos.fast||1), luck, ev, tval:ev.treasure||1, fval:BAL.fishValue||1,
+         mult:(S.pass?2:1) * (cos.cm||1) * (w.id==='mare' ? (cos.sea||1) : 1) * (S.escaOro?2:1) * (ev.coin||1), escaOro:!!S.escaOro,
          free:12, perfect:false, earn:0, hit:0, list:{}, newDex:[], deepest:0, combo:0, maxCombo:0, comboT:0, power:0, pdir:1,
          bumpT:0, bossSaid:false, tut: S.tut < 4};
   if (S.escaOro){ S.escaOro = 0; save(); }
   hook = {x:LW*.56, y:0, tx:LW*.56, vy:0};
-  caught = []; flying = []; parts = []; floaters = []; fishes = []; items = []; obst = []; boss = null;
+  caught = []; flying = []; parts = []; floaters = []; fishes = []; items = []; obst = []; boss = null; powers = [];
+  run.pw = {bolla:0, calamita:0, doppio:0};
   let y = (run.free+6)*M; const end = (maxD+25)*M;
   while (y < end){
     const d = y/M, pool = w.fish.filter(f=>d>=f.a && d<=f.b);
@@ -632,7 +659,10 @@ function newRun(){
       let tot = 0; const ws = pool.map(f=>{ const x = f.r * (f.v>100 ? luck*luck : 1); tot+=x; return x; });
       let r = Math.random()*tot, f = pool[0];
       for (let i=0;i<pool.length;i++){ r-=ws[i]; if (r<=0){ f=pool[i]; break; } }
-      fishes.push({f, x:20+Math.random()*(LW-40), y, dir:Math.random()<.5?1:-1, sp:f.sp*(.7+Math.random()*.6), ph:Math.random()*6, caught:false});
+      const fx = 20+Math.random()*(LW-40), dir = Math.random()<.5?1:-1, sp = f.sp*(.7+Math.random()*.6);
+      if (f.beh==='lurk'){ const side = Math.random()<.5 ? -1 : 1; fishes.push({f, x:side<0 ? -f.w*.15 : LW+f.w*.15, home:side<0 ? -f.w*.15 : LW+f.w*.15, y, by:y, dir:-side, sp, ph:Math.random()*6, t:0, caught:false}); }
+      else fishes.push({f, x:fx, y, by:y, dir, sp, ph:Math.random()*6, t:Math.random()*3, caught:false});
+      if (f.beh==='school'){ const n = 2 + ((Math.random()*4)|0); for (let i=0;i<n;i++) fishes.push({f, x:fx - dir*(22+i*26) + (Math.random()-.5)*10, y:y + (Math.random()-.5)*26, by:y, dir, sp, ph:Math.random()*6, t:0, caught:false}); }
     }
     y += Math.max(26, 62 - d*.04) * (.75+Math.random()*.5) / (BAL.fishDensity||1);
   }
@@ -649,6 +679,13 @@ function newRun(){
       oy += Math.max(26, 70 - oy*.05) * (.8+Math.random()*.6) / (BAL.obstDensity||1);
     }
   }
+  // potenziamenti: 2-3 a lancio (non nel primo tutorial)
+  if (!run.tut){ const n = 2 + (Math.random()<.5?1:0), keys = Object.keys(POWERS);
+    for (let i=0;i<n;i++){ const d = run.free + 15 + Math.random()*Math.max(10, maxD - run.free - 30); powers.push({k:pick(keys), x:40+Math.random()*(LW-80), y:d*M, ph:Math.random()*6, got:false}); } }
+  // prima partita: un pesce raro e un tesoro sicuri vicino al primo abbocco, così si resta agganciati
+  if (run.tut){ const rare = w.fish.filter(f=>!f.gold).sort((a,b)=>b.v-a.v).find(f=>f.v<=120) || w.fish[5];
+    fishes.push({f:rare, x:LW*.56, y:(run.free+30)*M, by:(run.free+30)*M, dir:1, sp:rare.sp*.5, ph:0, t:0, caught:false});
+    items.push({it:ITEMS[0], x:LW*.5, y:(run.free+18)*M, ph:0, got:false}); }
   // boss
   const B = w.boss;
   if (maxD >= B.d + 10 && (Math.random() < .6 || !S.bosses[w.id])){
@@ -669,6 +706,7 @@ function doCast(){
   splash(hook.x, 0, 22); hook.y = 0; hook.vy = run.vDown*M*.6;
   if (run.perfect){ S.perfects++; misProgress('perfect'); say(LINES.perfect[0]); } else if (!run.tut) say(pick(LINES.start));
   if (run.tut) setTimeout(()=>{ if (state==='down') say(LINES.tut2[0], 3200, null, 3); }, 500);
+  else if (S.tut < 5){ S.tut = 5; setTimeout(()=>say(LINES.powerTip[0], 3000, null, 3), 1400); }
   $('hCapChip').hidden = false; S.runs++; S.lastPlay = today(); save();
 }
 function startUp(why){
@@ -704,7 +742,7 @@ function endRun(){
   const dk = Object.keys(st.days); if (dk.length > 30) delete st.days[dk[0]];
   save(); if (earn) SFX.coin();
   if (window.CostaGames) safe(()=>{ window.CostaGames.submit('depth', d); window.CostaGames.submit('loot', earn); });
-  lastEarn = earn; doubled = false;
+  lastEarn = earn; doubled = false; cloudSave();
   $('rTitle').textContent = (caught.length || run.earn) ? (rec ? tr('Nuovo record!','New record!') : tr('Bel bottino','Nice haul')) : tr('Niente da fare…','No luck…');
   $('rKick').textContent = rec ? tr(`Record ${w.n} superato`,`${w.en} record beaten`) : (run.newDex.length ? tr(run.newDex.length+' nuove scoperte', run.newDex.length+' new discoveries') : nm(w));
   countUp($('rEarn'), earn); $('rDepth').textContent = d+' m'; $('rCount').textContent = caught.length; $('rHit').textContent = run.hit+'/'+caught.length;
@@ -780,15 +818,18 @@ function update(dt){
   if (state==='down' || state==='up'){
     hook.x += (hook.tx - hook.x)*Math.min(1, dt*14);
     run.bumpT = Math.max(0, run.bumpT - dt);
+    for (const k in run.pw) run.pw[k] = Math.max(0, run.pw[k] - dt);
+    for (const p of powers){ if (!p.got && Math.abs(p.x-hook.x) < 30 && Math.abs(p.y-hook.y) < 30) takePower(p); }
     if (state==='down'){
       hook.vy += (run.vDown*M - hook.vy)*Math.min(1,dt*2.5); hook.y += hook.vy*dt;
       const d = hook.y/M; run.deepest = Math.max(run.deepest, d);
       if (d >= run.maxD){ hook.y = run.maxD*M; startUp('max'); say(LINES.maxline[0], 1600); }
       if (boss && !run.bossSaid && boss.y - hook.y < 70*M && boss.y > hook.y){ run.bossSaid = true; SFX.boss(); say(LINES.bossNear[0], 2600, null, 2); buzz(60); }
       if (state==='down' && d > run.free){
-        for (const o of obst){ if (hitObst(o)){ bumpObst(o, true); break; } }
+        const sh = run.pw.bolla > 0;
+        if (!sh) for (const o of obst){ if (hitObst(o)){ bumpObst(o, true); break; } }
         if (state==='down' && boss && !boss.caught && hitBoss()){ hitBossNow(true); }
-        if (state==='down') for (const f of fishes){ if (!f.caught && hit(f)){ grab(f); startUp('bite'); break; } }
+        if (state==='down' && !sh) for (const f of fishes){ if (!f.caught && hit(f)){ grab(f); startUp('bite'); break; } }
       }
       if (Math.random()<dt*6) bubbles(hook.x, hook.y, 1);
       camY += ((Math.max(camSurf(), hook.y - LH*.34)) - camY)*Math.min(1, dt*8);
@@ -796,7 +837,10 @@ function update(dt){
       hook.y -= (run.vDown*1.6 + 6)*M*dt;
       if (caught.length < run.cap) for (const f of fishes){ if (!f.caught && hit(f)){ grab(f); if (caught.length>=run.cap) break; } }
       for (const it of items){ if (!it.got && Math.abs(it.x-hook.x) < it.it.w*.7+8 && Math.abs(it.y-hook.y) < it.it.w*.7+8) getItem(it); }
-      if (run.bumpT <= 0) for (const o of obst){ if (hitObst(o)){ bumpObst(o, false); break; } }
+      if (run.pw.calamita > 0){ // la calamita attira pesci e tesori vicini
+        for (const f of fishes){ if (f.caught || f.f.beh==='lurk') continue; const dx = hook.x-f.x, dy = hook.y-f.y; if (dx*dx+dy*dy < 130*130){ f.x += dx*dt*3; f.y += dy*dt*3; f.by = f.y; } }
+        for (const it of items){ if (it.got) continue; const dx = hook.x-it.x, dy = hook.y-it.y; if (dx*dx+dy*dy < 150*150){ it.x += dx*dt*3.5; it.y += dy*dt*3.5; } } }
+      if (run.bumpT <= 0 && run.pw.bolla <= 0) for (const o of obst){ if (hitObst(o)){ bumpObst(o, false); break; } }
       if (boss && !boss.caught && boss.hitT <= 0 && hitBoss()) hitBossNow(false);
       camY += ((Math.max(camSurf(), hook.y - LH*.66)) - camY)*Math.min(1, dt*8);
       if (hook.y <= 0){ hook.y = 0; surface(); }
@@ -806,9 +850,18 @@ function update(dt){
   }
   for (const f of fishes){
     if (f.caught || Math.abs(f.y - camY - LH/2) > LH*1.2) continue;
-    f.x += f.dir*f.sp*dt; f.ph += dt*6;
+    f.ph += dt*6; f.t += dt; const b = f.f.beh;
+    if (b==='lurk'){ // la murena aspetta tra le rocce e scatta quando passa l'amo
+      const near = (state==='down'||state==='up') && Math.abs(f.y - hook.y) < 90;
+      const tx = near ? LW/2 + (f.home<0 ? -60 : 60) : f.home;
+      f.dir = tx > f.x ? 1 : -1; f.x += (tx - f.x) * Math.min(1, dt*(near?3.2:1.2)); continue; }
+    let sp = f.sp;
+    if (b==='dash'){ if (f.t > 2.6){ f.t = -(.5 + Math.random()*.4); } if (f.t < 0) sp *= 4; }
+    if (b==='slow'){ sp *= f.t % 5 < 2 ? .15 : .6; }
+    if (b==='wave') f.y = f.by + Math.sin(f.ph*.35)*16;
+    f.x += f.dir*sp*dt;
     const hw = f.f.w/2; if (f.x > LW+hw) f.dir=-1; else if (f.x < -hw) f.dir=1;
-    if (Math.random()<dt*.15) f.dir*=-1;
+    if (b!=='school' && Math.random()<dt*.15) f.dir*=-1;
   }
   for (const o of obst){ o.ph += dt; if (o.o.bob){ o.x += o.dir*14*dt; if (o.x < 30 || o.x > LW-30) o.dir *= -1; } }
   if (boss && !boss.caught){ boss.ph += dt*4; boss.hitT = Math.max(0, boss.hitT - dt); boss.x += boss.dir*28*dt; const hw = boss.B.w*.35; if (boss.x > LW-hw*.6) boss.dir = -1; if (boss.x < hw*.6) boss.dir = 1; }
@@ -832,12 +885,18 @@ function update(dt){
   const dd = Math.max(0, hook.y/M);
   darkness += (((state==='down'||state==='up') ? Math.min(.72, Math.max(0, (dd-180)/520)) : 0) - darkness)*Math.min(1, dt*2);
 }
+function takePower(p){
+  p.got = true; const P = POWERS[p.k]; run.pw[p.k] = P.dur; run.powersTaken = (run.powersTaken||0)+1;
+  burst(p.x, p.y, `rgb(${P.col})`, 26); SFX.treasure(); buzz(30); say([P.it, P.vo, P.en], 2000, null, 2);
+}
 function hit(f){ const s = SPR[f.f.id]; return Math.abs(f.x - hook.x) < f.f.w*.42 && Math.abs(f.y - hook.y) < (s?s.h:f.f.w*.4)*.36 + 4; }
 function hitObst(o){ const s = SPR[o.k]; return Math.abs(o.x - hook.x) < o.o.w*.4 && Math.abs(o.y - hook.y) < (s?s.h:o.o.w*.5)*.36; }
 function hitBoss(){ const s = SPR['boss_'+run.w.id]; return Math.abs(boss.x - hook.x) < boss.B.w*.42 && Math.abs(boss.y - hook.y) < (s?s.h:80)*.38; }
 function bumpObst(o, down){
   SFX.bump(); buzz(60); bubbles(hook.x, hook.y, 10); run.bumpT = 1.2;
   run.bumped = true;
+  if (o.k==='medusa'){ flash = .35; buzz([40,40,80]); }
+  if (o.k==='medusa' && !S.medusaTip){ S.medusaTip = 1; save(); if (down) startUp('obst'); say(LINES.medusa[0], 2800, null, 2); return; }
   if (down){ startUp('obst'); say(o.o.say, 2200, null, 1); }
   else if (caught.length){ const lost = caught.pop(); floater(hook.x, hook.y-20, tr('Perso: ','Lost: ')+nm(fishById(lost.id)||{n:'pesce',en:'fish'}), '#ff8a7a'); }
 }
@@ -848,13 +907,15 @@ function hitBossNow(down){
   if (boss.hp <= 0){
     boss.caught = true; const B = boss.B;
     caught.push({id:'boss_'+run.w.id, v:B.v, w:B.w*.5, gold:true, ph:0, boss:true});
-    run.list['boss_'+run.w.id] = 1; S.bosses[run.w.id] = (S.bosses[run.w.id]||0)+1; save();
+    run.list['boss_'+run.w.id] = 1; const firstShark = run.w.id==='mare' && !S.bosses.mare; S.bosses[run.w.id] = (S.bosses[run.w.id]||0)+1; save();
+    if (firstShark) setTimeout(()=>toast(tr('Sbloccato: costume Squalo Easy!','Unlocked: Easy Shark costume!')), 3500);
     say([B.txt, B.vo, B.txtEn], 3000, null, 3); burst(hook.x, hook.y, '#ffd75e', 40);
   }
 }
 function grab(f){
   f.caught = true;
-  caught.push({id:f.f.id, v:f.f.v, w:f.f.w, gold:!!f.f.gold, ph:Math.random()*6});
+  caught.push({id:f.f.id, v:f.f.v*(run.pw.doppio>0?2:1), w:f.f.w, gold:!!f.f.gold, ph:Math.random()*6});
+  if (run.pw.doppio>0) floater(hook.x+30, hook.y, '×2', '#ffd75e');
   run.list[f.f.id] = (run.list[f.f.id]||0)+1;
   if (!S.dex[f.f.id]){ run.newDex.push(f.f.id); floater(hook.x, hook.y-30, tr('NUOVO: ','NEW: ')+nm(f.f), '#4fc4c0'); }
   S.dex[f.f.id] = (S.dex[f.f.id]||0)+1;
@@ -907,7 +968,7 @@ function draw(){
     ctx.fillStyle = fg; ctx.fillRect(0, y0+ih-170, LW, 172);
     // ora del giorno
     const h = hourNow();
-    if (h >= 20 || h < 6){ ctx.fillStyle = 'rgba(8,16,48,.5)'; ctx.fillRect(0, Math.min(top,y0), LW, -Math.min(top,y0)+40);
+    if (h >= 20 || h < 6){ ctx.fillStyle = 'rgba(8,16,48,.5)'; ctx.fillRect(0, Math.min(top,y0), LW, -Math.min(top,y0)); const ng = ctx.createLinearGradient(0,0,0,90); ng.addColorStop(0,'rgba(8,16,48,.5)'); ng.addColorStop(1,'rgba(8,16,48,0)'); ctx.fillStyle = ng; ctx.fillRect(0,0,LW,90);
       ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i=0;i<40;i++){ const sx = (i*97.3)%LW, sy = y0 + ((i*53.7)%(w.waterY*.55)); ctx.globalAlpha = .4+.6*Math.abs(Math.sin(time*1.5+i)); ctx.fillRect(sx, sy, 1.5, 1.5); } ctx.globalAlpha = 1; }
     else if (h >= 17){ ctx.fillStyle = 'rgba(255,120,40,.12)'; ctx.fillRect(0, Math.min(top,y0), LW, -Math.min(top,y0)); }
     // onde in superficie
@@ -945,7 +1006,14 @@ function draw(){
   // ostacoli
   for (const o of obst){ if (o.y < top-80 || o.y > bot+80) continue; const s = SPR[o.k]; if (!s) continue;
     const bob = Math.sin(o.ph*1.5)*(o.o.bob?6:1.5); ctx.save(); ctx.translate(o.x, o.y+bob); ctx.rotate(Math.sin(o.ph*.7)*.04);
-    if (o.o.bob){ ctx.shadowColor='rgba(170,230,255,.7)'; ctx.shadowBlur = 14; } ctx.drawImage(s.r, -s.w/2, -s.h/2, s.w, s.h); ctx.restore(); }
+    ctx.shadowColor = o.o.bob ? 'rgba(255,90,140,.85)' : `rgba(255,70,50,${.35+Math.sin(time*4+o.ph)*.2})`; ctx.shadowBlur = o.o.bob ? 16 : 12; ctx.drawImage(s.r, -s.w/2, -s.h/2, s.w, s.h); ctx.restore(); }
+  // potenziamenti
+  for (const p of powers){ if (p.got || p.y < top-60 || p.y > bot+60) continue; const sp = SPR['pw_'+p.k], P = POWERS[p.k], pul = 1 + Math.sin(time*4+p.ph)*.08;
+    ctx.save(); ctx.translate(p.x, p.y + Math.sin(time*2+p.ph)*4); ctx.scale(pul, pul);
+    ctx.fillStyle = `rgba(${P.col},.18)`; ctx.beginPath(); ctx.arc(0,0,P.w*.75,0,6.28); ctx.fill();
+    ctx.shadowColor = `rgba(${P.col},.9)`; ctx.shadowBlur = 18;
+    if (sp) ctx.drawImage(sp.r, -sp.w/2, -sp.h/2, sp.w, sp.h); else { ctx.fillStyle = `rgb(${P.col})`; ctx.beginPath(); ctx.arc(0,0,P.w/2,0,6.28); ctx.fill(); }
+    ctx.restore(); }
   // tesori
   for (const it of items){ if (it.got || it.y < top-60 || it.y > bot+60) continue; const s = SPR[it.it.id]; if (!s) continue;
     ctx.save(); ctx.shadowColor='rgba(255,220,120,.65)'; ctx.shadowBlur = 12; ctx.drawImage(s.r, it.x - s.w/2, it.y - s.h/2 + Math.sin(time*2+it.ph)*3, s.w, s.h); ctx.restore(); }
@@ -980,6 +1048,9 @@ function draw(){
       caught.forEach((c,i) => { const s = SPR[c.boss ? c.id : c.id]; if (!s) return; const a = Math.sin(time*5+c.ph)*.35 + (i%2?.4:-.4);
         const sc = c.boss ? .45 : .85; ctx.save(); ctx.translate(hx, hy+(SPR.amo?SPR.amo.h*.6:6)); ctx.rotate(Math.PI/2 + a); ctx.drawImage(s.r, 0, -s.h*sc/2, s.w*sc, s.h*sc); ctx.restore(); });
       drawHook(hx, hy);
+      if (run.pw) for (const k in run.pw){ const v = run.pw[k]; if (v <= 0) continue; const P = POWERS[k], r = k==='bolla' ? 34 : k==='calamita' ? 46 : 26;
+        ctx.save(); ctx.globalAlpha = Math.min(1, v) * (.6 + Math.sin(time*8)*.2); ctx.strokeStyle = `rgb(${P.col})`; ctx.lineWidth = k==='bolla' ? 3 : 2;
+        if (k==='calamita') ctx.setLineDash([6,6]); ctx.beginPath(); ctx.arc(hx, hy, r + (k==='calamita' ? Math.sin(time*6)*6 : 0), 0, 6.28); ctx.stroke(); ctx.restore(); }
     }
   }
   // pesci in volo
@@ -1006,16 +1077,17 @@ function draw(){
     ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(fx, fy, 11, 0, 6.28); ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=2; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.moveTo(LW/2-70, fy+40); ctx.lineTo(LW/2+70, fy+40); ctx.stroke(); ctx.restore();
   }
+  if (flash > 0){ ctx.fillStyle = `rgba(200,230,255,${flash})`; ctx.fillRect(0,0,LW,LH); flash = Math.max(0, flash - .02); }
   if (state==='cast') drawPower();
 }
-function boatSprite(){ return cheer>0 && costume().id==='base' && SPR.barca_esulta ? SPR.barca_esulta : SPR[costume().img]; }
+function boatSprite(){ return cheer>0 && costume().id==='base' && SPR.barca_esulta ? SPR.barca_esulta : (SPR[costume().img] || SPR.barca); }
 function boatPose(){
   const bx = LW*.30, by = 4 + (cheer>0 && costume().id!=='base' ? -Math.abs(Math.sin(time*9))*8 : 0);
   const rock = Math.sin(time*1.6)*.025 - rodKick*.08*Math.sin(rodKick*9) + (state==='up' ? Math.sin(time*40)*.006 : 0);
   return {bx, by, rock};
 }
 function rodTip(){
-  const c = costume(), s = SPR[c.img], base = SPR.barca; if (!s) return {x:LW*.3+80, y:-60};
+  const c0 = costume(), s = SPR[c0.img] || SPR.barca, c = SPR[c0.img] ? c0 : COSTUMES[0], base = SPR.barca; if (!s) return {x:LW*.3+80, y:-60};
   const {bx, by} = boatPose(), bottom = by + (base?base.h:80)*.22, top = bottom - s.h;
   return {x: bx - BOAT_W/2 + c.tip[0]*BOAT_W, y: top + c.tip[1]*s.h};
 }
@@ -1090,6 +1162,44 @@ $('bReset').onclick = () => {
 addEventListener('pointerdown', () => ac(), {passive:true});
 function maybeDaily(){ if (dailyAvailable() && S.runs > 0){ renderDaily(); show('daily'); } }
 
+/* ====================== SALVATAGGIO NEL CLOUD E CODICE ====================== */
+const progress = x => (x.runs||0)*10 + (x.total||0) + Object.keys(x.dex||{}).length*50;
+let cloudT = 0;
+function cloudSave(force){
+  if (!window.CostaGames || !safe(()=>window.CostaGames.cloudReady())) return;
+  if (!force && Date.now() - cloudT < 45000) return; cloudT = Date.now();
+  safe(()=>window.CostaGames.saveCloud(JSON.stringify(S)));
+}
+window.onCostaCloud = json => { // all'avvio: se nel cloud c'è una partita più avanti, la riprende
+  try { const C = typeof json === 'string' ? JSON.parse(json) : json; if (!C || progress(C) <= progress(S)) { cloudSave(true); return; }
+    const keep = {mus:S.mus, sfx:S.sfx, voiceOn:S.voiceOn, vibOn:S.vibOn, lang:S.lang};
+    S = Object.assign(freshSave(), C, keep); S.pass = S.pass || C.pass; save(); refreshMenu(); toast(tr('Partita ripresa dal cloud','Game restored from the cloud'));
+  } catch(e){}
+};
+const b64e = t => btoa(unescape(encodeURIComponent(t))), b64d = t => decodeURIComponent(escape(atob(t)));
+$('bExport').onclick = () => copyText('COSTA1:'+b64e(JSON.stringify(S)), tr('Codice copiato: tienilo da parte (WhatsApp, note…)','Code copied: keep it somewhere safe'));
+$('bImport').onclick = () => { $('impBox').hidden = !$('impBox').hidden; };
+$('bImportGo').onclick = () => {
+  const v = $('impTxt').value.trim().replace(/^COSTA1:/,'');
+  try { const C = JSON.parse(b64d(v)); if (typeof C.coins !== 'number') throw 0;
+    const keep = {mus:S.mus, sfx:S.sfx, voiceOn:S.voiceOn, vibOn:S.vibOn, lang:S.lang};
+    S = Object.assign(freshSave(), C, keep); save(); $('impBox').hidden = true; $('impTxt').value = ''; refreshMenu(); openSettings(); toast(tr('Partita caricata!','Game loaded!')); cloudSave(true);
+  } catch(e){ toast(tr('Codice non valido','Invalid code')); }
+};
+
+/* ====================== NOTIFICHE (app Android) ====================== */
+function scheduleNotifs(){
+  if (!window.CostaApp || !window.CostaApp.schedule) return;
+  const now = new Date(), at = (d, h, m) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x; };
+  let daily = at(now, 18, 30); if (daily <= now || !dailyAvailable()) daily.setDate(daily.getDate()+1);
+  let sat = at(now, 10, 30); sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7)); if (sat <= now) sat.setDate(sat.getDate()+7);
+  const list = [
+    {id:1, at:daily.getTime(), title:tr('Il premio del giorno ti aspetta','Your daily reward is waiting'), text:tr('Costa ha preparato le esche. Vieni a ritirarlo!','Costa got the bait ready. Come and claim it!')},
+    {id:2, at:sat.getTime(), title:tr('Torneo del weekend!','Weekend tournament!'), text:tr('Scendi più giù che puoi: premi fino a domenica sera.','Go as deep as you can: rewards until Sunday night.')},
+  ];
+  safe(()=>window.CostaApp.schedule(JSON.stringify(list)));
+}
+
 /* ====================== AVVIO ====================== */
 resize(); ensureMissions(); refreshMenu(); show('menu');
 loadAll().then(() => {
@@ -1099,6 +1209,7 @@ loadAll().then(() => {
   else if (away >= 2) setTimeout(()=>say(LINES.back[0], 3000), 600);
   else setTimeout(maybeEventLine, 700);
   setTimeout(maybeDaily, 900);
+  scheduleNotifs(); safe(()=>window.CostaGames && window.CostaGames.loadCloud());
 });
 if ('serviceWorker' in navigator && location.protocol==='https:' && !window.CostaBilling){
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(()=>{});
@@ -1111,7 +1222,7 @@ window.__costaBack = () => {
   if (current==='result'){ $('bMenu').click(); return true; }
   return false;
 };
-window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} };
+window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} cloudSave(true); scheduleNotifs(); };
 window.__costaResume = () => { try { AC && AC.resume(); } catch(e){} };
-window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get obst(){return obst;}, get fishes(){return fishes;}};
+window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}};
 })();

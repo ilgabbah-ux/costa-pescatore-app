@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div id="app">
@@ -130,6 +130,8 @@
         <label class="row"><span><b data-i="vib">Vibrazione</b><small data-i="vibD">Quando abbocca e quando colpisci</small></span><input type="checkbox" class="sw" id="sVib"></label>
         <div class="row"><span><b data-i="lang">Lingua</b><small>Italiano · English</small></span><span class="seg" id="langSeg"><button data-l="it">IT</button><button data-l="en">EN</button></span></div>
         <div class="row"><span><b data-i="tut">Rivedi il tutorial</b><small data-i="tutD">Riparte al prossimo lancio</small></span><button class="danger soft" id="bTut" data-i="tutB">Rivedi</button></div>
+        <div class="row"><span><b data-i="saveT">Salvataggio</b><small data-i="saveD">Copia il codice per spostare la partita su un altro telefono</small></span><span class="seg"><button id="bExport" data-i="export">Copia</button><button id="bImport" data-i="import">Carica</button></span></div>
+        <div class="row" id="impBox" hidden><input id="impTxt" placeholder="COSTA1:…" autocomplete="off"><button class="danger soft" id="bImportGo" data-i="load">Carica</button></div>
         <div class="row"><span><b data-i="stats">Statistiche per i test</b><small data-i="statsD">Copia i tuoi numeri e mandali a Costa</small></span><button class="danger soft" id="bStats" data-i="copy">Copia</button></div>
         <div class="row"><span><b data-i="reset">Azzera i progressi</b><small id="resetTxt">Monete, attrezzatura e album</small></span><button class="danger" id="bReset">Azzera</button></div>
       </div>
@@ -151,6 +153,6 @@
 
   <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p data-i="loading">Costa sta preparando le esche…</p></div>
 </div>
-<script src="game.js?v=8"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>

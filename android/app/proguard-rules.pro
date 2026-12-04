@@ -3,3 +3,4 @@
 -keepclassmembers class com.gabbah.costapescatore.GamesBridge { @android.webkit.JavascriptInterface <methods>; }
 -keepclassmembers class com.gabbah.costapescatore.AppBridge { @android.webkit.JavascriptInterface <methods>; }
 -keep class com.android.billingclient.** { *; }
+-keep class com.gabbah.costapescatore.NotifReceiver

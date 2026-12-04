@@ -8,6 +8,8 @@ Ultimo aggiornamento: 4 dicembre 2026
 - **Acquisti in-app**: sono gestiti interamente da Google Play. Noi non vediamo né conserviamo i tuoi dati di pagamento.
 - **Video premio (facoltativi)**: se scegli di guardare un video per raddoppiare il bottino, il video è fornito da Google AdMob. AdMob può usare l'ID pubblicità del dispositivo e dati tecnici per mostrare e misurare gli annunci, secondo le norme di Google (https://policies.google.com/technologies/ads). Al primo avvio ti chiediamo il consenso (GDPR) e puoi rifiutare: il gioco funziona lo stesso. Con il Pass del Pescatore i video non compaiono.
 - **Classifiche Google Play Games (facoltative)**: se accedi a Play Games, il tuo nome giocatore e i tuoi punteggi sono gestiti da Google.
+- **Promemoria**: le notifiche sono programmate sul telefono, senza server. Puoi spegnerle dalle impostazioni di Android.
+- **Salvataggio nel cloud (facoltativo)**: se accedi a Play Games, la partita viene salvata nel tuo spazio Google Play Games.
 - **Rete**: l'app scarica gli aggiornamenti del gioco (immagini, suoni, codice e bilanciamento) dal nostro sito su GitHub Pages. Non invia dati personali al nostro sito.
 - **Minori**: il gioco non è rivolto ai minori di 13 anni.
 
