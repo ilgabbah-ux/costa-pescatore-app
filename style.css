@@ -291,3 +291,5 @@ body.inmenu #logo{max-height:min(18vh,170px)}
 .stars{color:var(--gold);letter-spacing:1px}
 .recRow.fr{grid-template-columns:22px 1fr auto auto}
 #bDouble small{display:block;font-size:.62em;opacity:.85;letter-spacing:.02em}
+/* v0.6.1: nel menu il logo sta in alto a destra, così non copre Costa sulla barca */
+body.inmenu #logo{left:auto;right:4px;bottom:auto;top:calc(env(safe-area-inset-top) + 58px);transform:none;width:min(52vw,215px);max-height:none}
