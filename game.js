@@ -64,7 +64,7 @@ const FISH_ABISSO = [
   {id:'celacanto_oro',n:'Celacanto d\'oro',en:'Golden coelacanth',v:5200,a:520,b:830,w:110,sp:70, r:.28, gold:1},
 ];
 /* ---- Natale: dal 1 dicembre al 6 gennaio (balance.json: "xmas":"on"/"off" per forzarlo) ---- */
-const XFISH = {id:'trota_natale', n:'Trota di Natale', en:'Christmas trout', v:900, a:20, b:420, w:72, sp:62, r:.6, gold:1, xmas:1};
+const XFISH = {id:'trota_natale', n:'Trota di Natale', en:'Christmas trout', v:900, a:20, b:420, w:72, sp:62, r:.08, gold:1, xmas:1};
 const XGIFT = {id:'regalo', vo:80, n:'Regalo di Natale', en:'Christmas present', v:150, a:5, b:820, w:34, say:'Un regalo! Speriamo non siano calzini.', sayEn:'A present! Let\'s hope it\'s not socks.', gift:1};
 const XMAS_GOAL = 12;
 const ITEMS = [
@@ -314,7 +314,7 @@ function resize(){
   if (IMG.barca) buildSprites();
 }
 function buildSprites(){
-  ALLFISH.forEach(f=>prerender(f.id,f.w)); ITEMS.forEach(i=>prerender(i.id,i.w));
+  ALLFISH.forEach(f=>prerender(f.id,f.w)); ITEMS.forEach(i=>prerender(i.id,i.w)); prerender(XGIFT.id, XGIFT.w);
   Object.entries(OBST).forEach(([k,o])=>prerender(k,o.w));
   COSTUMES.forEach(c=>prerender(c.img,BOAT_W)); prerender('barca_esulta',BOAT_W); prerender('amo',12);
   WORLDS.forEach(w=>prerender(w.boss.id, w.boss.w, 'boss_'+w.id));
@@ -1468,5 +1468,5 @@ window.__costaBack = () => {
 };
 window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} cloudSave(true); scheduleNotifs(); };
 window.__costaResume = () => { try { AC && AC.resume(); } catch(e){} };
-window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get items(){return items;}, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}, get cam(){return camY;}, set cam(v){camY=v;}};
+window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get items(){return items;}, xfish:XFISH, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}, get cam(){return camY;}, set cam(v){camY=v;}};
 })();

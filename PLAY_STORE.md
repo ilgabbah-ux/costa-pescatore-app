@@ -7,7 +7,7 @@ Pacchetto: `com.gabbah.costapescatore` · versione 1.2.1 (4) · Android 8 e succ
 - `download/CostaPescatore.apk`: per provarla sul telefono prima di pubblicare (link diretto: https://ilgabbah-ux.github.io/costa-pescatore-app/download/CostaPescatore.apk).
 - `store/icona-play-512.png`: icona dello Store (512×512).
 - `store/feature_1024x500.png`: immagine in evidenza.
-- `store/it_1..7.png` e `store/en_1..7.png`: screenshot telefono 1080×1920, con didascalie.
+- `store/it_1..8.png` e `store/en_1..8.png` (8 per lingua: menu, schiva, abisso, calamaro, Natale, costumi, medaglie, torneo): screenshot telefono 1080×1920, con didascalie.
 - `store/promo_30s.mp4`: video promo verticale di 30 s. Lo Store vuole un link YouTube: caricalo su YouTube (anche non in elenco) e incolla il link.
 - Chiave di caricamento `CostaPescatore-upload-key.jks` + password: in Drive "Progetti Claude/Costa il Pescatore". Da conservare.
 
