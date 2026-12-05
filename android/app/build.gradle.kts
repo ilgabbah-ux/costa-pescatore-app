@@ -19,8 +19,8 @@ android {
         applicationId = "com.gabbah.costapescatore"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.4.1"
+        versionCode = 8
+        versionName = "1.4.2"
     }
 
     signingConfigs {

@@ -345,3 +345,12 @@ body.inmenu #logo{left:auto;right:4px;bottom:auto;top:calc(env(safe-area-inset-t
   .evBar.xmas u{margin-top:3px}
   .menuCard .stats{display:none}
 }
+/* v0.7.1: nel menu il logo ondeggia solo in verticale (prima la vecchia animazione lo spostava a sinistra sopra Costa) */
+body.inmenu #logo{animation-name:bobMenu}
+@keyframes bobMenu{50%{transform:translateY(6px) rotate(-.6deg)}}
+/* mondi bloccati: nome e progresso non si sovrappongono su nessuno schermo */
+.worlds button{height:50px}
+.worlds .lock span{top:3px;font-size:13px}
+.worlds .lockIc{top:7px;transform:scale(.85)}
+.worlds small.lk{padding:0 8px 4px}
+.worlds small.lk em{font-size:10px;margin-bottom:2px}

@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
             setSupportZoom(false)
+            textZoom = 100 // la grandezza del testo di sistema non deve sballare la grafica del gioco
         }
         billing = BillingBridge(this, web)
         web.addJavascriptInterface(billing, "CostaBilling")
