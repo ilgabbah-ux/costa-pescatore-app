@@ -1,7 +1,7 @@
 /* Costa il Pescatore — gioco completo: 4 mondi, missioni, premio del giorno, boss, ostacoli, tutorial, costumi, Perle */
 (() => {
 'use strict';
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 
 /* ====================== DATI ====================== */
 // id, nome, valore, profondità min/max (m), larghezza, velocità, peso spawn
@@ -63,6 +63,10 @@ const FISH_ABISSO = [
   {id:'celacanto', n:'Celacanto',       en:'Coelacanth',      v:850,  a:460, b:830, w:130,sp:22, r:1.6},
   {id:'celacanto_oro',n:'Celacanto d\'oro',en:'Golden coelacanth',v:5200,a:520,b:830,w:110,sp:70, r:.28, gold:1},
 ];
+/* ---- Natale: dal 1 dicembre al 6 gennaio (balance.json: "xmas":"on"/"off" per forzarlo) ---- */
+const XFISH = {id:'trota_natale', n:'Trota di Natale', en:'Christmas trout', v:900, a:20, b:420, w:72, sp:62, r:.6, gold:1, xmas:1};
+const XGIFT = {id:'regalo', vo:80, n:'Regalo di Natale', en:'Christmas present', v:150, a:5, b:820, w:34, say:'Un regalo! Speriamo non siano calzini.', sayEn:'A present! Let\'s hope it\'s not socks.', gift:1};
+const XMAS_GOAL = 12;
 const ITEMS = [
   {id:'lattina',  vo:15, n:'Lattina',               en:'Can',                  v:30,  a:5,   b:250, w:30, say:'Una lattina! Qualcuno dell\'EDT è passato di qui…', sayEn:'A can! Someone from the EDT passed by here…'},
   {id:'scarpone', vo:16, n:'Scarpone',              en:'Boot',                 v:45,  a:40,  b:400, w:42, say:'Uno scarpone. L\'altro chi ce l\'ha?', sayEn:'A boot. Who\'s got the other one?'},
@@ -114,7 +118,7 @@ const POWERS = {
   calamita:{w:44, dur:7, col:'255,110,90',  vo:62, it:'Calamita! Venite qui, pesci e tesori!', en:'Magnet! Come here, fish and treasures!'},
   doppio:  {w:40, dur:8, col:'255,210,80',  vo:63, it:'Doppio! Ogni pesce vale il doppio.', en:'Double! Every fish is worth twice as much.'},
 };
-const ALLFISH = [...FISH_LAGO, ...FISH_FIUME, ...FISH_MARE, ...FISH_ABISSO];
+const ALLFISH = [...FISH_LAGO, ...FISH_FIUME, ...FISH_MARE, ...FISH_ABISSO, XFISH];
 // comportamenti: branco, scatto, onda, agguato (dalle rocce), lento
 const BEH = {sardina:'school', boga:'school', sgombro:'school', alborella:'school', triotto:'school',
   pescespada:'dash', aspio:'dash', luccio:'dash', ricciola:'dash', tonno:'dash', tonno_oro:'dash', trota_oro:'dash', iridea:'dash',
@@ -134,7 +138,8 @@ const UPG = [
   {id:'mulinello', img:'ui_mulinello', n:'Mulinello', en:'Reel', val:l=>`${UPV.mulinello[l]} m/s`, d:l=>tr(`Scendi a <strong>${UPV.mulinello[l]} m/s</strong>`,`Sink at <strong>${UPV.mulinello[l]} m/s</strong>`), cost:[0,70,220,520,1100,2200]},
   {id:'esca', img:'ui_esca', n:'Esca', en:'Bait', val:l=>`×${UPV.esca[l].toFixed(2)}`, d:l=>tr(`Più pesci rari, valore <strong>×${UPV.esca[l].toFixed(2)}</strong>`,`More rare fish, value <strong>×${UPV.esca[l].toFixed(2)}</strong>`), cost:[0,160,480,1100,2400,4800]},
 ];
-const upCost = (u, l) => Math.round(u.cost[l] * (BAL.costMul||1) / 10) * 10;
+// dal livello 3 in su l'attrezzatura costa di più (costCurve), così il gioco non finisce in un'ora (vedi simulazione)
+const upCost = (u, l) => Math.round(u.cost[l] * (BAL.costMul||1) * (1 + (BAL.costCurve ?? .9) * Math.max(0, l-2)) / 10) * 10;
 const COSTUMES = [
   {id:'base',   n:'Felpa nera',          en:'Black hoodie',     img:'barca',        tip:[.923,0], bonus:'', bonusEn:'',                       price:0},
   {id:'enduro', n:'Maglia Enduro',       en:'Enduro jersey',    img:'barca_enduro', tip:[.923,0],    bonus:'+5% monete', bonusEn:'+5% coins',  cm:1.05,      price:1500},
@@ -172,8 +177,9 @@ const MAESTRO = {
   mulinello:{d:m=>tr(`Potenziamenti <strong>+${m*10}%</strong> di durata`,`Power-ups last <strong>+${m*10}%</strong>`), max:99},
   esca:     {d:m=>tr(`Valore pesci <strong>+${m*5}%</strong>`,`Fish value <strong>+${m*5}%</strong>`), max:99},
 };
-const mxCost = (u, m) => Math.round(u.cost[u.cost.length-1] * 1.6 * Math.pow(1.45, m) * (BAL.costMul||1) / 10) * 10;
+const mxCost = (u, m) => Math.round(upCost(u, u.cost.length-1) * (BAL.mxBase ?? 2.5) * Math.pow(1.45, m) / 10) * 10;
 const DAILY = [60,100,150,220,300,420,800];
+const DAILY_PERLE = 15; // il 7° giorno di fila dà anche perle
 const LINES = { // [testo, file voce, testo inglese]
   greet:[['Ciao! Sono Costa. Andiamo a pescare?',0,'Hi! I\'m Costa. Shall we go fishing?']],
   back:[['Ehi, è un po\' che non ci vediamo. Andiamo a pescare?',42,'Hey, long time no see. Shall we go fishing?']],
@@ -209,6 +215,14 @@ const LINES = { // [testo, file voce, testo inglese]
   natale:[['Oh oh oh! Quest\'anno i regali li pesco io.',75,'Ho ho ho! This year I\'m fishing for the presents myself.']],
   mago:[['Con questo cappello i pesci rari arrivano per magia.',76,'With this hat, rare fish show up like magic.']],
   domi:[['La tuta della Fake Domi! Ora scendo come in fuoristrada.',77,'The Fake Domi gear! Now I go down like I\'m riding off-road.']],
+  xmas:[['È Natale anche al lago! Pescate i regali che ha perso Babbo Natale.',79,'It\'s Christmas at the lake too! Fish up the presents Santa lost.']],
+  xfish:[['La trota col cappello di Babbo Natale! Questa la mettiamo nel presepe.',81,'The trout in a Santa hat! This one goes in the nativity scene.']],
+  xdone:[['Dodici regali! Il costume di Babbo Natale è tuo.',82,'Twelve presents! The Santa outfit is yours.']],
+  medal:[['Medaglia! Mettila vicino a quelle del motocross.',83,'A medal! Put it next to the motocross ones.']],
+  streak7:[['Sette giorni di fila! Neanche al bar sono così costante.',84,'Seven days in a row! I\'m not even this regular at the bar.']],
+  tipMx:[['L\'attrezzatura è al massimo? Niente paura: adesso ci sono i livelli Maestro.',85,'Gear maxed out? No worries: now there are Master levels.']],
+  tipSalv:[['Il salvagente ti salva da un urto: invece di risalire, si continua a scendere.',86,'The life ring saves you from one hit: instead of going back up, you keep going down.']],
+  tipKg:[['Ogni pesce ha il suo peso: nell\'album trovi i tuoi record.',87,'Every fish has its own weight: your records are in the album.']],
   friends:[['Aggiungi gli amici e vediamo chi pesca più giù!',78,'Add your friends and let\'s see who fishes deepest!']],
   rare:[['Questo è raro! Fotografatelo, che nessuno ci crede.',51,'This one\'s rare! Take a picture, nobody will believe it.'],['Guarda che bestia! Questo lo appendo in garage.',52,'Look at that beast! I\'m hanging this one in the garage.']],
   bigFish:[['Pesce grosso! Tieni duro, Costa!',58,'Big fish! Hang in there, Costa!']],
@@ -231,7 +245,7 @@ const freshSave = () => ({coins:0,best:0,total:0,lv:{lenza:0,amo:0,mulinello:0,e
   mus:70,sfx:90,voiceOn:true,vibOn:true, world:'lago', bestW:{}, cos:['base'], cosSel:'base', perle:0, pass:false,
   escaOro:0, tut:0, mis:null, daily:{last:'',streak:0}, lastPlay:'', bosses:{}, perfects:0,
   lang:null, tour:{}, evSaid:'', ads:{d:'',n:0}, mx:{lenza:0,amo:0,mulinello:0,esca:0}, salv:0, trails:[''], trail:'', bStar:{}, rec:{}, giants:0,
-  pf:{d:'',n:0}, me:'', uid:'', friends:{}, stats:{runs:0,depth:0,earn:0,fish:0,obst:0,bossTry:0,bossWin:0,maxD:0,days:{}}});
+  pf:{d:'',n:0}, me:'', uid:'', friends:{}, xmas:{y:0,g:0,done:0}, ach:{}, stats:{runs:0,depth:0,earn:0,fish:0,obst:0,bossTry:0,bossWin:0,maxD:0,days:{}}});
 let S = freshSave();
 try { const L = JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'); S = Object.assign(freshSave(), L); S.lv = Object.assign(freshSave().lv, L.lv||{}); S.mx = Object.assign(freshSave().mx, L.mx||{});
   if (L.runs && L.tut==null) S.tut = 9;
@@ -270,13 +284,13 @@ const unlockTxt = w => { const f = WORLDS.find(x=>x.id===w.unlock.from); const w
 
 /* ====================== IMMAGINI ====================== */
 const IMG = {};
-const toLoad = ['sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','sfondo_mare','fondale_mare','sfondo_abisso','fondale_abisso','barca','barca_esulta','amo',
+const toLoad = ['sfondo_lago_neve','regalo','sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','sfondo_mare','fondale_mare','sfondo_abisso','fondale_abisso','barca','barca_esulta','amo',
   ...COSTUMES.map(c=>c.img).filter(i=>i!=='barca'),
   ...ALLFISH.map(f=>f.id), ...ITEMS.map(i=>i.id), ...Object.keys(OBST), ...Object.keys(POWERS).map(k=>'pw_'+k), ...WORLDS.map(w=>w.boss.id).filter(id=>!fishById(id))];
 function loadAll(){
   let n = 0; const tick = () => { n++; const b = document.getElementById('ldBar'); if (b) b.style.width = Math.round(n/toLoad.length*100)+'%'; };
   return Promise.all(toLoad.map(id => new Promise(res => {
-    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=5`;
+    const im = new Image(); im.onload = () => { IMG[id] = im; tick(); res(); }; im.onerror = () => { tick(); res(); }; im.src = `assets/${id}.webp?v=6`;
   })));
 }
 const SPR = {};
@@ -311,8 +325,8 @@ addEventListener('resize', resize);
 /* ====================== AUDIO ====================== */
 let AC = null, MASTER, MUS, AMB, SFXG, musicSrc = null, ambSrc = null, reelSrc = null, voiceSrc = null;
 const SND = {};
-const SND_FILES = ['splash','reel','bite','jump','pop','treasure','coins','ambient','musica','musica_fiume','musica_mare','bigfish'];
-const VOICE_N = 79;
+const SND_FILES = ['splash','reel','bite','jump','pop','treasure','coins','ambient','musica','musica_fiume','musica_mare','musica_abisso','musica_natale','bigfish'];
+const VOICE_N = 88;
 function initAudio(){
   if (AC) return AC;
   try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return null; }
@@ -321,7 +335,7 @@ function initAudio(){
   AMB = AC.createGain(); AMB.gain.value = 0; AMB.connect(MASTER);
   SFXG = AC.createGain(); SFXG.gain.value = S.sfx/100; SFXG.connect(MASTER);
   const load = (key, url) => fetch(url).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SND[key] = buf; onLoaded(key); }).catch(()=>{});
-  SND_FILES.forEach(k => load(k, `assets/audio/${k}.mp3?v=1`));
+  SND_FILES.forEach(k => load(k, `assets/audio/${k}.mp3?v=2`));
   loadVoices();
   return AC;
 }
@@ -329,17 +343,17 @@ let voiceLang = null;
 function loadVoices(){
   if (!AC || voiceLang === S.lang) return; voiceLang = S.lang; const dir = EN() ? 'voce_en' : 'voce', lang = S.lang;
   for (let i=0;i<VOICE_N;i++){ if (i===24) continue; delete SND['v'+i];
-    fetch(`assets/${dir}/${String(i).padStart(2,'0')}.mp3?v=4`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b))
+    fetch(`assets/${dir}/${String(i).padStart(2,'0')}.mp3?v=5`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b))
       .then(buf => { if (voiceLang === lang) SND['v'+i] = buf; }).catch(()=>{}); }
 }
 function ac(){ const a = initAudio(); if (a && a.state==='suspended') a.resume(); return a; }
-const trackOf = id => id==='fiume' ? 'musica_fiume' : (id==='mare'||id==='abisso') ? 'musica_mare' : 'musica';
+const trackOf = id => id==='fiume' ? 'musica_fiume' : id==='mare' ? 'musica_mare' : id==='abisso' ? 'musica_abisso' : isXmas() ? 'musica_natale' : 'musica';
 let musicKey = null, musicGain = null;
 function onLoaded(k){ if (k===trackOf(S.world) || (k==='musica' && !musicSrc)) startMusic(); if (k==='ambient') startAmb(); }
 function startMusic(){ // musica diversa per ogni mondo, con dissolvenza
-  if (!AC) return; let k = trackOf(S.world); if (!SND[k]) k = 'musica'; const key = k + (S.world==='abisso' ? '_ab' : ''); if (!SND[k] || key === musicKey) return;
+  if (!AC) return; let k = trackOf(S.world); if (!SND[k]) k = 'musica'; const key = k; if (!SND[k] || key === musicKey) return;
   const old = musicSrc, og = musicGain;
-  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = SND[k]; src.loop = true; if (S.world==='abisso') src.playbackRate.value = .84; // l'abisso: stessa musica, più lenta e cupa g.gain.value = 0; src.connect(g).connect(MUS); src.start();
+  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = SND[k]; src.loop = true; g.gain.value = 0; src.connect(g).connect(MUS); src.start();
   g.gain.setTargetAtTime(1, AC.currentTime, .6); musicSrc = src; musicGain = g; musicKey = key;
   if (old){ og.gain.setTargetAtTime(0, AC.currentTime, .5); setTimeout(()=>{ try { old.stop(); } catch(e){} }, 2500); }
 }
@@ -480,18 +494,19 @@ function dailyAvailable(){ return S.daily.last !== today(); }
 function renderDaily(){
   const gap = S.daily.last ? dayDiff(S.daily.last, today()) : 99;
   const next = gap === 1 ? Math.min(7, S.daily.streak + 1) : 1;
-  $('dailyDays').innerHTML = DAILY.map((c,i) => `<div class="${i+1<next?'got':''} ${i+1===next?'now':''}"><small>${tr('Giorno','Day')} ${i+1}</small><i class="coin"></i><b>${fmt(c)}</b></div>`).join('');
-  $('bDaily').dataset.day = next; $('bDaily').innerHTML = `${tr('Ritira','Claim')} <i class="coin"></i>${fmt(DAILY[next-1])}`;
+  $('dailyDays').innerHTML = DAILY.map((c,i) => `<div class="${i+1<next?'got':''} ${i+1===next?'now':''}"><small>${tr('Giorno','Day')} ${i+1}</small><i class="coin"></i><b>${fmt(c)}</b>${i===6?`<b class="pp"><i class="pearl"></i>+${DAILY_PERLE}</b>`:''}</div>`).join('');
+  if (gap > 1 && S.daily.streak >= 2 && S.daily.last) toast(tr(`Serie di ${S.daily.streak} giorni persa: si riparte dal giorno 1`, `${S.daily.streak}-day streak lost: back to day 1`));
+  $('bDaily').dataset.day = next; $('bDaily').innerHTML = `${tr('Ritira','Claim')} <i class="coin"></i>${fmt(DAILY[next-1])}` + (next === 7 ? ` + <i class="pearl"></i>${DAILY_PERLE}` : '');
 }
 $('bDaily').onclick = () => {
-  const d = +$('bDaily').dataset.day; S.coins += DAILY[d-1]; S.daily = {last:today(), streak:d}; save();
-  SFX.coin(); buzz(30); say(LINES.daily[0], 2600, null, 2); refreshMenu(); show('menu');
+  const d = +$('bDaily').dataset.day; S.coins += DAILY[d-1]; if (d === 7) S.perle += DAILY_PERLE; S.daily = {last:today(), streak:d}; save();
+  SFX.coin(); buzz(30); say((d === 7 ? LINES.streak7 : LINES.daily)[0], 2600, null, 2); checkAch(); refreshMenu(); show('menu');
 };
 
 /* ====================== MENU / NEGOZIO / ALBUM ====================== */
 /* ====================== EVENTI A TEMPO E TORNEO ====================== */
 // bilanciamento modificabile da remoto (balance.json su GitHub Pages) senza aggiornare l'app
-const BAL = {fishDensity:1, fishValue:1, obstDensity:1, costMul:1, depthBonus:.6, event:null, tourRewards:[400,900,15]};
+const BAL = {fishDensity:1, fishValue:1, obstDensity:1, costMul:1, costCurve:.9, mxBase:2.5, depthBonus:.6, event:null, xmas:null, tourRewards:[400,900,15]};
 fetch('balance.json?t='+Date.now(), {cache:'no-store'}).then(r=>r.json()).then(j=>{ Object.assign(BAL, j||{}); refreshMenu(); }).catch(()=>{});
 const EVENTS = {
   easy:   {n:'Settimana Easy', en:'Easy Week', d:'Monete ×2 su ogni lancio', den:'Double coins on every cast', coin:2, vo:'evEasy'},
@@ -500,6 +515,11 @@ const EVENTS = {
 };
 function isoWeek(d=new Date()){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = (t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-day+3);
   const y = new Date(Date.UTC(t.getUTCFullYear(),0,4)); return 1 + Math.round(((t-y)/864e5 - 3 + ((y.getUTCDay()+6)%7))/7); }
+function isXmas(){ if (BAL.xmas === 'off') return false; if (BAL.xmas === 'on') return true;
+  const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); }
+const xmasYear = () => { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear()-1 : d.getFullYear(); };
+function xmasState(){ if (!S.xmas || S.xmas.y !== xmasYear()) S.xmas = {y:xmasYear(), g:0, done:0}; return S.xmas; }
+const bgOf = w => (w.id === 'lago' && isXmas()) ? 'sfondo_lago_neve' : w.bg;
 function curEvent(){
   if (BAL.event === 'none') return null;
   const k = BAL.event && EVENTS[BAL.event] ? BAL.event : ['easy','rari','tesori'][isoWeek()%3];
@@ -533,18 +553,25 @@ function refreshMenu(){
       const pb = Math.min(1, b/w.unlock.best), pd = Math.min(1, d/w.unlock.dex);
       lock = `<i class="lockIc"></i><small class="lk"><em>${pd >= pb ? tr(`${d}/${w.unlock.dex} pesci: ${f.n.toLowerCase()}`, `${d}/${w.unlock.dex} ${f.en.toLowerCase()} fish`) : tr(`Record ${b}/${w.unlock.best} m`, `Record ${b}/${w.unlock.best} m`)}</em><u><b style="width:${Math.round(Math.max(pb,pd)*100)}%"></b></u></small>`;
     }
-    return `<button data-w="${w.id}" class="${S.world===w.id?'on':''} ${open?'':'lock'}"><img src="assets/${w.bg}.webp" alt=""><span>${nm(w)}</span>${lock}</button>`; }).join('');
+    return `<button data-w="${w.id}" class="${S.world===w.id?'on':''} ${open?'':'lock'}"><img src="assets/${bgOf(w)}.webp" alt=""><span>${nm(w)}</span>${lock}</button>`; }).join('');
   $('playSub').textContent = nm(W()) + (S.escaOro ? tr(' · Esca d\'oro attiva',' · Golden bait on') : '');
   const ev = curEvent();
   $('evBar').hidden = !ev && !isWeekend();
   if (isWeekend()){ $('evT').textContent = tr('Torneo del weekend','Weekend tournament') + (ev ? ' + '+nm(ev) : ''); $('evD').textContent = tr('Scendi più giù che puoi: premi fino a domenica sera','Go as deep as you can: rewards until Sunday night'); }
   else if (ev){ $('evT').textContent = nm(ev); const d = daysToMonday(); $('evD').textContent = tr(ev.d, ev.den) + tr(` · ancora ${d} ${d===1?'giorno':'giorni'}`, ` · ${d} ${d===1?'day':'days'} left`); }
+  const xm = isXmas(); $('xmasBar').hidden = !xm;
+  if (xm){ const X = xmasState(); $('xmT').textContent = tr('Natale sul lago','Christmas at the lake');
+    $('xmD').textContent = X.done ? tr('Costume di Babbo Natale vinto! I regali danno ancora monete','Santa outfit won! Presents still give coins')
+      : tr(`Pesca ${XMAS_GOAL} regali: ${X.g}/${XMAS_GOAL} · premio costume Babbo Natale`, `Fish up ${XMAS_GOAL} presents: ${X.g}/${XMAS_GOAL} · prize: Santa outfit`);
+    $('xmBar').style.width = Math.min(100, Math.round(X.g/XMAS_GOAL*100))+'%'; }
   $('tourDot').hidden = !(tourClaimable() || (isWeekend() && (!S.tour || S.tour.k!==tourKey())));
 }
 $('evBar').onclick = () => { if (isWeekend()) openRanks('tour'); };
+$('xmasBar').onclick = () => toast(tr('Durante le feste ci sono regali in tutti i mondi e la Trota di Natale nel lago','During the holidays there are presents in every world and the Christmas trout in the lake'));
 function maybeEventLine(){
   const k = today(); if (S.evSaid === k || !S.runs) return false;
   S.evSaid = k; save();
+  if (isXmas() && S.xmasSaid !== xmasYear()){ S.xmasSaid = xmasYear(); save(); say(LINES.xmas[0], 3000, null, 2); return true; }
   if (isWeekend()){ say(LINES.evTour[0], 2800, null, 2); return true; }
   const ev = curEvent(); if (ev && ev.vo){ say(LINES[ev.vo][0], 2800, null, 2); return true; }
   return false;
@@ -591,7 +618,7 @@ function addFriend(txt){
   try { const c = JSON.parse(b64d(m[1])); if (!c.i || typeof c.b !== 'number') throw 0;
     if (c.i === S.uid){ toast(tr('Questo è il tuo codice!','That\'s your own code!')); return false; }
     const old = S.friends[c.i]; if (old && old.ts > c.ts){ toast(tr('Hai già un codice più recente','You already have a newer code')); return false; }
-    S.friends[c.i] = c; save(); toast(tr(`${c.n} aggiunto alla classifica`,`${c.n} added to the ranking`)); return true;
+    S.friends[c.i] = c; save(); toast(tr(`${c.n} aggiunto alla classifica`,`${c.n} added to the ranking`)); checkAch(); return true;
   } catch(e){ toast(tr('Codice amico non valido','Invalid friend code')); return false; }
 }
 function friendsHtml(){
@@ -642,6 +669,7 @@ $('bGplay').onclick = () => safe(()=>window.CostaGames.show());
 $('bRanks').onclick = () => openRanks(isWeekend() ? 'tour' : 'rec');
 $('bRanksBack').onclick = () => { refreshMenu(); show('menu'); };
 function renderShop(){
+  if (!S.tipMx && UPG.some(u => S.lv[u.id] >= u.cost.length-1)){ S.tipMx = 1; save(); say(LINES.tipMx[0], 3000, null, 2); }
   $('sCoins').textContent = fmt(S.coins); $('sPerle').textContent = fmt(S.perle);
   document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===shopTab));
   let h = '';
@@ -702,26 +730,38 @@ $('shopList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.u){ const u = UPG.find(x=>x.id===b.dataset.u), l = S.lv[u.id], c = upCost(u, l+1); if (S.coins < c) return; S.coins -= c; S.lv[u.id]++; SFX.buy(); buzz(15); }
   else if (b.dataset.mx){ const u = UPG.find(x=>x.id===b.dataset.mx), m = S.mx[u.id], c = mxCost(u, m); if (S.coins < c || m >= MAESTRO[u.id].max) return;
-    S.coins -= c; S.mx[u.id]++; SFX.buy(); buzz(20); if (!S.mxSaid){ S.mxSaid = 1; say(LINES.maestro[0], 2400, null, 2); } }
+    S.coins -= c; S.mx[u.id]++; SFX.buy(); buzz(20); if (!S.mxSaid){ S.mxSaid = 1; say(LINES.maestro[0], 2400, null, 2); } checkAch(); }
   else if (b.dataset.tr != null){ const t = TRAILS.find(x=>x.id===b.dataset.tr); if (!S.trails.includes(t.id)){ if (S.perle < t.cost) return; S.perle -= t.cost; S.trails.push(t.id); SFX.buy(); }
     S.trail = t.id; buzz(15); }
   else if (b.dataset.c){ const c = COSTUMES.find(x=>x.id===b.dataset.c); const own = S.cos.includes(c.id) || (c.pass && S.pass) || (c.boss && S.bosses[c.boss]);
     if (!own){ if (c.price){ if (S.coins < c.price) return; S.coins -= c.price; } else { if (S.perle < c.perle) return; S.perle -= c.perle; } S.cos.push(c.id); SFX.buy(); }
     S.cosSel = c.id; say((c.id==='muta' ? LINES.muta : c.id==='squalo' ? LINES.squaloCos : c.vo ? LINES[c.vo] : LINES.costume)[0], 2400, null, 2); buzz(20); }
   else if (b.dataset.x){ const x = PERLE_SHOP.find(p=>p.id===b.dataset.x); if (S.perle < x.cost) return; S.perle -= x.cost;
-    if (x.id==='esca_oro') S.escaOro = 1; else if (x.id==='salv') S.salv++; else S.coins += sackCoins(); SFX.buy(); buzz(20); toast(nm(x)+tr(' attivato',' activated')); }
+    if (x.id==='esca_oro') S.escaOro = 1; else if (x.id==='salv'){ S.salv++; if (!S.tipSalv){ S.tipSalv = 1; say(LINES.tipSalv[0], 3000, null, 2); } } else S.coins += sackCoins(); SFX.buy(); buzz(20); toast(nm(x)+tr(' attivato',' activated')); }
   else if (b.dataset.p){ buyProduct(b.dataset.p); return; }
   save(); renderShop();
 });
 function renderAlbum(){
   applyLang();
-  $('albumTabs').innerHTML = WORLDS.map(w=>`<button data-w="${w.id}" class="${w.id===albumTab?'on':''}">${nm(w)}</button>`).join('');
+  if (!S.tipKg && Object.keys(S.rec).length){ S.tipKg = 1; save(); say(LINES.tipKg[0], 2600, null, 2); }
+  $('albumTabs').innerHTML = WORLDS.map(w=>`<button data-w="${w.id}" class="${w.id===albumTab?'on':''}">${nm(w)}</button>`).join('') + `<button data-w="medals" class="${albumTab==='medals'?'on':''}">${tr('Medaglie','Medals')}</button>`;
+  const med = albumTab === 'medals'; document.querySelectorAll('#album .secH').forEach(h=>h.hidden = med); $('aItems').hidden = med;
+  if (med){ const got = ACH.filter(a=>S.ach[a.id]).length;
+    $('aCount').textContent = tr(`${got}/${ACH.length} medaglie`, `${got}/${ACH.length} medals`);
+    setTimeout(()=>$('aBar').style.width = Math.round(got/ACH.length*100)+'%', 60);
+    $('aFish').className = 'medals';
+    $('aFish').innerHTML = ACH.map(a => { const g = S.ach[a.id], [v,m] = a.pr();
+      return `<div class="${g?'got':''}"><i class="medal"></i><span><b>${achName(a)}</b><small>${tr(a.d,a.den)}</small><u><i style="width:${g?100:Math.min(100,Math.round(v/m*100))}%"></i></u></span><em>${g?'✓':`<i class="pearl"></i>${a.p}`}</em></div>`; }).join('');
+    return; }
+  $('aFish').className = 'dex';
   const w = WORLDS.find(x=>x.id===albumTab); const nf = w.fish.filter(f=>S.dex[f.id]).length, ni = ITEMS.filter(i=>S.items[i.id]).length;
   $('aCount').textContent = tr(`${nf}/${w.fish.length} pesci · ${ni}/${ITEMS.length} tesori`, `${nf}/${w.fish.length} fish · ${ni}/${ITEMS.length} treasures`);
   setTimeout(()=>$('aBar').style.width = Math.round((nf+ni)/(w.fish.length+ITEMS.length)*100)+'%', 60);
   $('aFish').innerHTML = w.fish.map(f => { const k = S.dex[f.id]; return `<div class="${k?'':'no'}"><img src="assets/${f.id}.webp" alt=""><span>${k?nm(f):'???'}</span><small>${k?tr(`${k} presi · ${f.v}`,`${k} caught · ${f.v}`):tr(`da ${f.a} m`,`from ${f.a} m`)}</small>${k&&S.rec[f.id]?`<small class="kg">${tr('Record','Record')} ${kgTxt(S.rec[f.id])}</small>`:''}</div>`; }).join('')
     + `<div class="${S.bosses[w.id]?'boss':'no'}"><img src="assets/${w.boss.id}.webp" alt=""><span>${S.bosses[w.id]?nm(w.boss):'Boss ???'}</span><small>${S.bosses[w.id]?tr(`${S.bosses[w.id]} presi`,`${S.bosses[w.id]} caught`):tr(`da ${w.boss.d} m`,`from ${w.boss.d} m`)}</small>${S.bosses[w.id]?`<small class="stars">${'★'.repeat(S.bStar[w.id]||1)}${'☆'.repeat(3-(S.bStar[w.id]||1))}</small>`:''}</div>`;
-  $('aItems').innerHTML = ITEMS.map(i => { const k = S.items[i.id]; return `<div class="${k?'':'no'}"><img src="assets/${i.id}.webp" alt=""><span>${k?nm(i):'???'}</span></div>`; }).join('');
+  $('aItems').innerHTML = ITEMS.map(i => { const k = S.items[i.id]; return `<div class="${k?'':'no'}"><img src="assets/${i.id}.webp" alt=""><span>${k?nm(i):'???'}</span></div>`; }).join('')
+    + (S.items.regalo ? `<div class="xm"><img src="assets/regalo.webp" alt=""><span>${nm(XGIFT)}</span><small>${S.items.regalo}×</small></div>` : '')
+    + (S.dex.trota_natale && w.id==='lago' ? `<div class="xm"><img src="assets/trota_natale.webp" alt=""><span>${nm(XFISH)}</span><small>${S.dex.trota_natale}×</small></div>` : '');
 }
 $('albumTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; albumTab = b.dataset.w; renderAlbum(); });
 
@@ -785,9 +825,9 @@ function newRun(){
   hook = {x:LW*.56, y:0, tx:LW*.56, vy:0};
   caught = []; flying = []; parts = []; floaters = []; fishes = []; items = []; obst = []; boss = null; powers = [];
   run.pw = {bolla:0, calamita:0, doppio:0};
-  let y = (run.free+6)*M; const end = (maxD+25)*M;
+  let y = (run.free+6)*M; const end = (maxD+25)*M; const xm = isXmas();
   while (y < end){
-    const d = y/M, pool = w.fish.filter(f=>d>=f.a && d<=f.b);
+    const d = y/M, pool = (xm && w.id==='lago' ? [...w.fish, XFISH] : w.fish).filter(f=>d>=f.a && d<=f.b);
     if (pool.length){
       let tot = 0; const ws = pool.map(f=>{ const x = f.r * (f.v>100 ? luck*luck : 1); tot+=x; return x; });
       let r = Math.random()*tot, f = pool[0];
@@ -805,6 +845,9 @@ function newRun(){
     const lo = Math.max(it.a, run.free+5), hi = Math.min(it.b, maxD); if (hi <= lo) continue;
     if (Math.random() < Math.min(.9, (it.v>200 ? .26*luck : .42) * run.tval)) items.push({it, x:30+Math.random()*(LW-60), y:(lo+Math.random()*(hi-lo))*M, ph:Math.random()*6, got:false});
   }
+  // Natale: 2-4 regali a lancio, in tutti i mondi
+  if (xm && !run.tut){ const n = 2 + ((Math.random()*3)|0);
+    for (let i=0;i<n;i++){ const d = run.free + 8 + Math.random()*Math.max(10, maxD - run.free - 12); items.push({it:XGIFT, x:30+Math.random()*(LW-60), y:d*M, ph:Math.random()*6, got:false}); } }
   // ostacoli (non nel primo tutorial)
   if (!run.tut){
     let oy = 28;
@@ -897,12 +940,42 @@ function endRun(){
   }).join('') + extras.join('');
   $('bShop2').classList.toggle('pulse', wasTut);
   $('bDouble').hidden = !canDouble(); $('bDouble').disabled = false; doubleLabel();
+  if (run.gifts) extras.push(`<span class="it new">${tr('Regali','Presents')} ${run.gifts} · ${Math.min(xmasState().g,XMAS_GOAL)}/${XMAS_GOAL}</span>`);
   applyLang(); show('result');
-  if (wasTut) say(LINES.tut4[0], 3200, null, 3);
+  const medals = checkAch();
+  if (run.xdone){ say(LINES.xdone[0], 3000, null, 3); setTimeout(()=>toast(tr('Costume di Babbo Natale sbloccato!','Santa outfit unlocked!')), 400); }
+  else if (wasTut) say(LINES.tut4[0], 3200, null, 3);
+  else if (medals) say(LINES.medal[0], 2600, null, 2);
   else if (rec && d>20) say(pick(LINES.record), 2400, null, 2);
   else if (!caught.length) say(pick(LINES.empty));
   else if (w.id==='fiume' && earn > 600) say(LINES.bigRiver[0]);
   else if (w.id==='mare' && earn > 900) say(LINES.bigSea[0]);
+}
+/* ---- Medaglie: obiettivi a lungo termine, ognuna dà perle ---- */
+const allBoss = () => WORLDS.every(w => S.bosses[w.id]);
+const ACH = [
+  {id:'pesci100',  n:'Pescatore della domenica', en:'Sunday fisher',     d:'Prendi 100 pesci', den:'Catch 100 fish', p:5,  ok:()=>S.total>=100,  pr:()=>[S.total,100]},
+  {id:'pesci1000', n:'Rete a strascico',         en:'Trawler',           d:'Prendi 1.000 pesci', den:'Catch 1,000 fish', p:20, ok:()=>S.total>=1000, pr:()=>[S.total,1000]},
+  {id:'prof300',   n:'Sub della domenica',       en:'Weekend diver',     d:'Arriva a 300 m', den:'Reach 300 m', p:5,  ok:()=>S.best>=300, pr:()=>[S.best,300]},
+  {id:'prof800',   n:'Tocca il fondo',           en:'Rock bottom',       d:'Arriva a 800 m', den:'Reach 800 m', p:15, ok:()=>S.best>=800, pr:()=>[S.best,800]},
+  ...WORLDS.map(w => ({id:'album_'+w.id, n:'', wn:w, d:'Tutti i pesci: '+w.n.toLowerCase(), den:'Every fish: '+w.en.toLowerCase(), p:10, ok:()=>dexOf(w.id)>=w.fish.length, pr:()=>[dexOf(w.id),w.fish.length]})),
+  {id:'boss1',     n:'Il primo bestione',        en:'First beast',       d:'Prendi un boss', den:'Catch a boss', p:5, ok:()=>Object.keys(S.bosses).length>0, pr:()=>[Object.keys(S.bosses).length,1]},
+  {id:'bossall',   n:'Ammazzaboss',              en:'Boss slayer',       d:'Prendi i boss di tutti i mondi', den:'Catch every world\'s boss', p:20, ok:allBoss, pr:()=>[WORLDS.filter(w=>S.bosses[w.id]).length, WORLDS.length]},
+  {id:'star3',     n:'Tre stelle',               en:'Three stars',       d:'Batti un boss ★★★', den:'Beat a ★★★ boss', p:10, ok:()=>Object.values(S.bStar).some(v=>v>=3), pr:()=>[Math.max(0,...Object.values(S.bStar)),3]},
+  {id:'tesori',    n:'Cacciatore di tesori',     en:'Treasure hunter',   d:'Trova tutti i tesori', den:'Find every treasure', p:15, ok:()=>ITEMS.every(i=>S.items[i.id]), pr:()=>[ITEMS.filter(i=>S.items[i.id]).length, ITEMS.length]},
+  {id:'enorme',    n:'Roba da record',           en:'Record stuff',      d:'Prendi un esemplare enorme', den:'Catch a huge specimen', p:5, ok:()=>(S.giants||0)>0, pr:()=>[S.giants||0,1]},
+  {id:'perfetto',  n:'Mano ferma',               en:'Steady hand',       d:'Fai un lancio perfetto', den:'Make a perfect cast', p:5, ok:()=>(S.perfects||0)>0, pr:()=>[S.perfects||0,1]},
+  {id:'maestro',   n:'Maestro',                  en:'Master',            d:'Compra un livello Maestro', den:'Buy a Master level', p:5, ok:()=>Object.values(S.mx).some(v=>v>0), pr:()=>[Object.values(S.mx).reduce((a,b)=>a+b,0),1]},
+  {id:'amico',     n:'In compagnia',             en:'In good company',   d:'Aggiungi un amico in classifica', den:'Add a friend to the ranking', p:5, ok:()=>Object.keys(S.friends).length>0, pr:()=>[Object.keys(S.friends).length,1]},
+  {id:'serie7',    n:'Costante come l\'EDT al bar', en:'Regular as the EDT at the bar', d:'Ritira il premio 7 giorni di fila', den:'Claim the reward 7 days in a row', p:10, ok:()=>(S.daily.streak||0)>=7 || S.ach.serie7, pr:()=>[S.daily.streak||0,7]},
+  {id:'natale',    n:'Aiutante di Babbo Natale', en:'Santa\'s helper',  d:`Pesca ${XMAS_GOAL} regali di Natale`, den:`Fish up ${XMAS_GOAL} Christmas presents`, p:10, ok:()=>S.xmas && S.xmas.done, pr:()=>[Math.min((S.xmas&&S.xmas.g)||0,XMAS_GOAL),XMAS_GOAL]},
+];
+const achName = a => a.wn ? tr('Album completo: ','Full album: ') + nm(a.wn) : nm(a);
+function checkAch(){ // assegna le medaglie nuove e restituisce quante
+  let n = 0;
+  for (const a of ACH){ if (S.ach[a.id] || !a.ok()) continue; S.ach[a.id] = today(); S.perle += a.p; n++;
+    setTimeout(()=>toast(tr(`Medaglia: ${achName(a)} · +${a.p} perle`, `Medal: ${achName(a)} · +${a.p} pearls`)), 600 + n*2600); }
+  if (n) save(); return n;
 }
 function countUp(el, v){
   const t0 = performance.now(), D = Math.min(1200, 300 + v*2);
@@ -1085,7 +1158,7 @@ function grab(f){
   if (run.combo >= 3){ $('combo').textContent = 'COMBO ×'+run.combo; $('combo').classList.add('on'); }
   if (run.combo === 5) say(LINES.combo[0], 1500);
   SFX.catch(Math.min(run.combo,10)); bubbles(hook.x, hook.y, 6); buzz(18);
-  if (f.f.gold) say((f.f.id==='trota_oro' ? LINES.gold : f.f.id==='tonno_oro' ? LINES.goldSea : f.f.id==='celacanto_oro' ? LINES.goldAbyss : LINES.goldRiver)[0], 3000, null, 3);
+  if (f.f.gold) say((f.f.id==='trota_oro' ? LINES.gold : f.f.id==='tonno_oro' ? LINES.goldSea : f.f.id==='celacanto_oro' ? LINES.goldAbyss : f.f.id==='trota_natale' ? LINES.xfish : LINES.goldRiver)[0], 3000, null, 3);
   else if (f.f.r <= 2 && !(S.rs||(S.rs={}))[f.f.id]){ S.rs[f.f.id] = 1; say(pick(LINES.rare), 2600, null, 2); }
   else if (f.f.v >= 200 && state==='up') say(LINES.bigFish[0], 1600);
   if (f.f.v >= 160 || f.f.gold) SFX.big();
@@ -1095,7 +1168,13 @@ function getItem(it){
   it.got = true; const v = Math.round(it.it.v*run.luck*run.tval); run.earn += v;
   run.list[it.it.id] = (run.list[it.it.id]||0)+1; if (!S.items[it.it.id]) run.newDex.push(it.it.id);
   S.items[it.it.id] = (S.items[it.it.id]||0)+1; misProgress('treasure');
-  floater(it.x, it.y-20, '+'+fmt(v)); SFX.treasure(); buzz(25); say([it.it.say, it.it.vo, it.it.sayEn], 2800, null, 2);
+  floater(it.x, it.y-20, '+'+fmt(v)); SFX.treasure(); buzz(25);
+  if (it.it.gift){ const X = xmasState(); X.g++; run.gifts = (run.gifts||0)+1;
+    floater(it.x, it.y-44, tr(`Regalo ${Math.min(X.g,XMAS_GOAL)}/${XMAS_GOAL}`,`Present ${Math.min(X.g,XMAS_GOAL)}/${XMAS_GOAL}`), '#ff6b6b');
+    if (X.g >= XMAS_GOAL && !X.done){ X.done = 1; run.xdone = 1;
+      if (!S.cos.includes('natale')) S.cos.push('natale'); else S.perle += 30; }
+    save(); if (X.g === 1 || Math.random() < .5) say([it.it.say, it.it.vo, it.it.sayEn], 2400, null, 2); return; }
+  say([it.it.say, it.it.vo, it.it.sayEn], 2800, null, 2);
 }
 function updateHud(){
   $('hDepth').textContent = Math.max(0, Math.round(hook.y/M))+' m';
@@ -1119,7 +1198,7 @@ function draw(){
   ctx.save(); ctx.translate(0,-camY);
   ctx.fillStyle = grad(w); ctx.fillRect(0, Math.max(0,top), LW, bot-Math.max(0,top)+2);
   // superficie
-  const bg = IMG[w.bg];
+  const bg = IMG[bgOf(w)] || IMG[w.bg];
   if (bg && top < 340){
     const ih = LW*bg.height/bg.width, y0 = -w.waterY;
     ctx.drawImage(bg, 0, y0, LW, ih);
@@ -1127,6 +1206,10 @@ function draw(){
     const [r,g2,b] = w.fade, fg = ctx.createLinearGradient(0, y0+ih-170, 0, y0+ih);
     fg.addColorStop(0,`rgba(${r},${g2},${b},0)`); fg.addColorStop(1,`rgba(${r},${g2},${b},1)`);
     ctx.fillStyle = fg; ctx.fillRect(0, y0+ih-170, LW, 172);
+    // Natale: nevica sopra il lago
+    if (w.id === 'lago' && isXmas()){ ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i=0;i<70;i++){ const sz = 1 + (i%3)*.8, sy = ((i*91.7 + time*(22+(i%5)*7)) % (w.waterY+10)) - w.waterY, sx = ((i*53.3 + Math.sin(time*.8+i)*14) % LW + LW) % LW;
+        if (sy < -2) ctx.fillRect(sx, sy, sz, sz); } }
     // ora del giorno
     const h = hourNow();
     if (h >= 20 || h < 6){ ctx.fillStyle = 'rgba(8,16,48,.5)'; ctx.fillRect(0, Math.min(top,y0), LW, -Math.min(top,y0)); const ng = ctx.createLinearGradient(0,0,0,90); ng.addColorStop(0,'rgba(8,16,48,.5)'); ng.addColorStop(1,'rgba(8,16,48,0)'); ctx.fillStyle = ng; ctx.fillRect(0,0,LW,90);
@@ -1385,5 +1468,5 @@ window.__costaBack = () => {
 };
 window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} cloudSave(true); scheduleNotifs(); };
 window.__costaResume = () => { try { AC && AC.resume(); } catch(e){} };
-window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}, get cam(){return camY;}, set cam(v){camY=v;}};
+window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get items(){return items;}, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}, get cam(){return camY;}, set cam(v){camY=v;}};
 })();

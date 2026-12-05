@@ -1,10 +1,17 @@
 {
-  "_nota": "Bilanciamento modificabile senza aggiornare l'app. 1 = normale. event: null (rotazione automatica), 'easy', 'rari', 'tesori' o 'none'.",
+  "_nota": "Bilanciamento modificabile senza aggiornare l'app. 1 = normale. costCurve: quanto rincarano i livelli dal 3° in su (0.9 = scelto con la simulazione sim/). mxBase: costo di partenza dei livelli Maestro. event: null (rotazione automatica), 'easy', 'rari', 'tesori' o 'none'. xmas: null (1 dic - 6 gen), 'on' o 'off'.",
   "fishDensity": 1,
   "fishValue": 1,
   "obstDensity": 1,
   "costMul": 1,
   "depthBonus": 0.6,
   "event": null,
-  "tourRewards": [400, 900, 15]
+  "tourRewards": [
+    400,
+    900,
+    15
+  ],
+  "costCurve": 0.9,
+  "mxBase": 2.5,
+  "xmas": null
 }

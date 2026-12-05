@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="app">
@@ -37,7 +37,10 @@
     <img id="logo" src="assets/logo.webp" alt="Costa il Pescatore">
     <div class="card menuCard">
       <button class="misBar" id="bMis"><img src="assets/ui_album.webp" alt=""><span id="misTxt">Missioni di oggi</span><b>›</b></button>
+      <div class="evRow">
+      <button class="evBar xmas" id="xmasBar" hidden><b id="xmT"></b><small id="xmD"></small><u><i id="xmBar"></i></u></button>
       <button class="evBar" id="evBar" hidden><b id="evT"></b><small id="evD"></small></button>
+      </div>
       <div class="worlds" id="worlds"></div>
       <div class="stats two">
         <div><img src="assets/ui_lenza.webp" alt=""><span><small data-i="record">Record</small><b id="mBest">0 m</b></span></div>
@@ -153,6 +156,6 @@
 
   <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p data-i="loading">Costa sta preparando le esche…</p></div>
 </div>
-<script src="game.js?v=11"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>

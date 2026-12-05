@@ -293,3 +293,55 @@ body.inmenu #logo{max-height:min(18vh,170px)}
 #bDouble small{display:block;font-size:.62em;opacity:.85;letter-spacing:.02em}
 /* v0.6.1: nel menu il logo sta in alto a destra, così non copre Costa sulla barca */
 body.inmenu #logo{left:auto;right:4px;bottom:auto;top:calc(env(safe-area-inset-top) + 58px);transform:none;width:min(52vw,215px);max-height:none}
+/* v0.7: Natale, medaglie, premio del giorno con perle */
+.evBar.xmas{background:linear-gradient(135deg,rgba(150,20,30,.55),rgba(20,70,40,.55));border-color:#e9c46a;position:relative}
+.evBar.xmas u{display:block;height:4px;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;text-decoration:none}
+.evBar.xmas u i{display:block;height:100%;width:0;background:#ff6b6b}
+.daily .pp,#dailyDays .pp{display:block;font-size:11px;color:#e6d7ff}
+#dailyDays .pp .pearl{width:10px;height:10px;vertical-align:-1px;margin-right:2px}
+.medals{display:grid;gap:8px}
+.medals>div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.18);opacity:.75}
+.medals>div.got{opacity:1;border-color:var(--gold)}
+.medals b{display:block;font-size:14px}
+.medals small{display:block;font-size:11.5px;color:var(--muted)}
+.medals u{display:block;height:4px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;text-decoration:none}
+.medals u i{display:block;height:100%;background:var(--gold)}
+.medals em{font-style:normal;font-weight:800;color:var(--gold);font-size:14px;white-space:nowrap}
+.medal{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#f6c64f 45%,#a8741a);box-shadow:0 0 0 2px rgba(0,0,0,.25) inset;position:relative}
+.medals>div:not(.got) .medal{filter:grayscale(1) brightness(.6)}
+.dex .xm{border-color:#ff6b6b}
+/* v0.7: eventi affiancati e menu compatto sugli schermi bassi (la barca deve vedersi) */
+.evRow{display:flex;gap:6px;margin-bottom:8px}
+.evRow .evBar{flex:1 1 0;min-width:0;margin:0}
+.evRow .evBar b{font-size:14px;line-height:1.1}
+.evRow .evBar small{font-size:11px;line-height:1.25}
+@media (max-height:820px){
+  body.inmenu #logo{width:min(44vw,180px)}
+  .menuCard .misBar{padding:4px 10px 4px 6px;margin-bottom:6px}
+  .menuCard .misBar img{width:24px;height:24px}
+  .menuCard .misBar span{font-size:15px}
+  .evRow{margin-bottom:6px}
+  .evRow .evBar{padding:5px 9px}
+  .evRow .evBar small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .worlds{margin-bottom:6px}
+  .worlds button{height:46px}
+  .worlds .lock span{top:2px;font-size:13px}
+  .worlds .lockIc{top:7px;transform:scale(.85)}
+  .worlds small.lk{padding:0 8px 4px}
+  .worlds small.lk em{font-size:10px;margin-bottom:2px}
+  .menuCard .stats{margin-bottom:8px}
+  .menuCard .stats>div{padding:4px 8px}
+  .menuCard .stats img{width:24px;height:24px}
+  .menuCard .stats b{font-size:19px}
+  .btn.play{padding:10px 10px 7px}
+  .btn.play span{font-size:27px}
+  .tiles.four{margin-top:8px}
+  .tiles.four button{padding-top:5px;padding-bottom:5px}
+  .tiles.four img{width:30px;height:30px}
+  .tiles.four span{font-size:12.5px}
+}
+@media (max-height:680px){
+  .evRow .evBar small{display:none}
+  .evBar.xmas u{margin-top:3px}
+  .menuCard .stats{display:none}
+}

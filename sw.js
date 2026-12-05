@@ -1,5 +1,5 @@
 // Rete prima, cache solo offline: il gioco si aggiorna da solo a ogni apertura.
-const CACHE = 'costa-v5';
+const CACHE = 'costa-v6';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
