@@ -122,6 +122,17 @@
     </div>
   </section>
 
+  <!-- NOME DEL GIOCATORE -->
+  <section class="panel" id="nameP" hidden>
+    <div class="card">
+      <p class="kicker" data-i="nameK">Serve per la classifica con gli amici</p>
+      <h2 class="title" data-i="nameT">Come ti chiami, pescatore?</h2>
+      <input id="nameIn" class="nameIn" maxlength="18" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Il tuo nome">
+      <button class="btn" id="bNameOk" data-i="nameOk">Fatto</button>
+      <button class="btn ghost" id="bNameSkip" data-i="nameSkip">Dopo</button>
+    </div>
+  </section>
+
   <!-- IMPOSTAZIONI -->
   <section class="panel" id="settings" hidden>
     <div class="card">
@@ -131,6 +142,7 @@
         <label class="row"><span><b data-i="sfx">Effetti sonori</b><small data-i="sfxD">Tuffi, mulinello, monete</small></span><input type="range" id="sSfx" min="0" max="100"></label>
         <label class="row"><span><b data-i="voice">Voce di Costa</b><small data-i="voiceD">Le battute parlate</small></span><input type="checkbox" class="sw" id="sVoice"></label>
         <label class="row"><span><b data-i="vib">Vibrazione</b><small data-i="vibD">Quando abbocca e quando colpisci</small></span><input type="checkbox" class="sw" id="sVib"></label>
+        <div class="row"><span><b data-i="nameR">Il tuo nome</b><small data-i="nameRD">Quello che vedono gli amici in classifica</small></span><input id="sName" class="setName" maxlength="18" autocomplete="off" placeholder="Pescatore"></div>
         <div class="row"><span><b data-i="lang">Lingua</b><small>Italiano · English</small></span><span class="seg" id="langSeg"><button data-l="it">IT</button><button data-l="en">EN</button></span></div>
         <div class="row"><span><b data-i="tut">Rivedi il tutorial</b><small data-i="tutD">Riparte al prossimo lancio</small></span><button class="danger soft" id="bTut" data-i="tutB">Rivedi</button></div>
         <div class="row"><span><b data-i="saveT">Salvataggio</b><small data-i="saveD">Copia il codice per spostare la partita su un altro telefono</small></span><span class="seg"><button id="bExport" data-i="export">Copia</button><button id="bImport" data-i="import">Carica</button></span></div>
@@ -156,6 +168,6 @@
 
   <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p data-i="loading">Costa sta preparando le esche…</p></div>
 </div>
-<script src="game.js?v=13"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

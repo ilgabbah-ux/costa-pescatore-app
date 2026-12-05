@@ -354,3 +354,7 @@ body.inmenu #logo{animation-name:bobMenu}
 .worlds .lockIc{top:7px;transform:scale(.85)}
 .worlds small.lk{padding:0 8px 4px}
 .worlds small.lk em{font-size:10px;margin-bottom:2px}
+
+.nameIn{display:block;width:100%;margin:14px 0 12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.3);color:inherit;padding:12px 14px;font:700 20px Barlow,sans-serif;text-align:center}
+.nameIn:focus,.setName:focus{outline:2px solid var(--lure);outline-offset:1px}
+.setName{width:140px;flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.3);color:inherit;padding:8px;font:600 14px Barlow,sans-serif}

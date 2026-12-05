@@ -1,7 +1,7 @@
 /* Costa il Pescatore — gioco completo: 4 mondi, missioni, premio del giorno, boss, ostacoli, tutorial, costumi, Perle */
 (() => {
 'use strict';
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
 
 /* ====================== DATI ====================== */
 // id, nome, valore, profondità min/max (m), larghezza, velocità, peso spawn
@@ -267,7 +267,7 @@ const I18N = {
   sfx:['Effetti sonori','Sound effects'], sfxD:['Tuffi, mulinello, monete','Splashes, reel, coins'], voice:['Voce di Costa','Costa\'s voice'], voiceD:['Le battute parlate','Spoken lines'],
   vib:['Vibrazione','Vibration'], vibD:['Quando abbocca e quando colpisci','On bites and hits'], lang:['Lingua','Language'], tut:['Rivedi il tutorial','Replay the tutorial'],
   tutD:['Riparte al prossimo lancio','Starts on your next cast'], tutB:['Rivedi','Replay'], stats:['Statistiche per i test','Stats for testers'], statsD:['Copia i tuoi numeri e mandali a Costa','Copy your numbers and send them to Costa'],
-  copy:['Copia','Copy'], saveT:['Salvataggio','Save'], saveD:['Copia il codice per spostare la partita su un altro telefono','Copy the code to move your game to another phone'], export:['Copia','Copy'], import:['Carica','Load'], load:['Carica','Load'], reset:['Azzera i progressi','Reset progress'], tour:['Torneo','Tournament'], records:['Record','Records'], friends:['Amici','Friends'], gplay:['Classifica Google Play','Google Play ranking'],
+  copy:['Copia','Copy'], saveT:['Salvataggio','Save'], saveD:['Copia il codice per spostare la partita su un altro telefono','Copy the code to move your game to another phone'], export:['Copia','Copy'], import:['Carica','Load'], load:['Carica','Load'], reset:['Azzera i progressi','Reset progress'], tour:['Torneo','Tournament'], records:['Record','Records'], friends:['Amici','Friends'], gplay:['Classifica Google Play','Google Play ranking'], nameK:['Serve per la classifica con gli amici','It\'s for the ranking with your friends'], nameT:['Come ti chiami, pescatore?','What\'s your name, fisher?'], nameOk:['Fatto','Done'], nameSkip:['Dopo','Later'], nameR:['Il tuo nome','Your name'], nameRD:['Quello che vedono gli amici in classifica','What your friends see in the ranking'],
   loading:['Costa sta preparando le esche…','Costa is getting the bait ready…'],
 };
 function applyLang(){
@@ -421,7 +421,7 @@ function flushSay(){ if (!pending || voicePlaying() || performance.now() < sayUn
 let hintT = 0;
 function hint(t, ms=1800){ $('hint').textContent = t; $('hint').classList.add('on'); clearTimeout(hintT); if (ms) hintT = setTimeout(()=>$('hint').classList.remove('on'), ms); }
 function hideHint(){ $('hint').classList.remove('on'); }
-const PANELS = ['menu','result','shop','album','settings','missions','daily','ranks'];
+const PANELS = ['menu','result','shop','album','settings','missions','daily','ranks','nameP'];
 let current = 'menu';
 function show(id){
   current = id;
@@ -610,6 +610,32 @@ function renderRanks(){
   $('bGplay').hidden = !(window.CostaGames && safe(()=>window.CostaGames.available()));
 }
 const safe = f => { try { return f(); } catch(e){ return null; } };
+/* ---- Nome del giocatore: chiesto dopo la prima partita guidata e prima di condividere il codice ---- */
+const cleanName = v => String(v||'').replace(/[<>"]/g,'').replace(/\s+/g,' ').trim().slice(0,18);
+const NAME_JOKES = [
+  ['{n}? Nome da pescatore vero. Vediamo se pesci come ti chiami.','{n}? A real fisher\'s name. Let\'s see if you fish as well as it sounds.'],
+  ['Piacere {n}! Io sono Costa, e il lago è mio. Per ora.','Nice to meet you {n}! I\'m Costa, and this lake is mine. For now.'],
+  ['{n}, segnato. Adesso in classifica non puoi più nasconderti.','{n}, got it. Now you can\'t hide in the ranking.']];
+let nameNext = null, nameBack = 'menu';
+function askName(next, force){
+  if (S.me || (!force && S.nameAsked)){ next && next(); return; }
+  nameNext = next || null; nameBack = current;
+  const i = $('nameIn'); i.value = ''; i.placeholder = tr('Il tuo nome','Your name');
+  applyLang(); show('nameP'); setTimeout(()=>{ try { i.focus(); } catch(e){} }, 250);
+}
+function closeName(ok){
+  const n = ok ? cleanName($('nameIn').value) : '';
+  S.nameAsked = 1; if (n) S.me = n; save();
+  try { document.activeElement && document.activeElement.blur(); } catch(e){}
+  const next = nameNext; nameNext = null;
+  if (next) next(); else show(nameBack);
+  if (n) setTimeout(()=>{ const j = pick(NAME_JOKES); say(tr(j[0],j[1]).replace('{n}', n), 3200, null, 2); }, 300);
+  else if (!ok) toast(tr('Puoi metterlo quando vuoi nelle Opzioni','You can set it any time in Settings'));
+}
+$('bNameOk').onclick = () => { if (!cleanName($('nameIn').value)){ $('nameIn').focus(); toast(tr('Scrivi un nome (o premi Dopo)','Type a name (or tap Later)')); return; } closeName(true); };
+$('bNameSkip').onclick = () => closeName(false);
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('bNameOk').click(); } });
+$('sName').addEventListener('change', e => { const n = cleanName(e.target.value); S.me = n; S.nameAsked = 1; e.target.value = n; save(); if (n) toast(tr(`Ora in classifica sei ${n}`,`You're ${n} in the ranking now`)); });
 /* ---- Classifica amici: ognuno condivide un codice, gli altri lo incollano (niente server) ---- */
 const myCard = () => ({i:S.uid, n:(S.me||tr('Pescatore','Fisher')).slice(0,18), b:S.best, w:S.bestW, e:S.bestEarn||0, t:(S.tour&&S.tour.k===tourKey()&&isWeekend())?{k:S.tour.k,b:S.tour.best}:null, ts:Date.now()});
 const friendCode = () => 'COSTAG1:' + b64e(JSON.stringify(myCard()));
@@ -640,12 +666,12 @@ function shareFriendCode(){
   if (navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
   copyText(txt, tr('Codice copiato: mandalo agli amici','Code copied: send it to your friends'));
 }
-$('rankBody').addEventListener('change', e => { if (e.target.id === 'frName'){ S.me = e.target.value.trim().slice(0,18); save(); } });
+$('rankBody').addEventListener('change', e => { if (e.target.id === 'frName'){ S.me = cleanName(e.target.value); S.nameAsked = 1; save(); } });
 // sul sito: un link con #amico=COSTAG1:… aggiunge l'amico da solo
 if (/#amico=/.test(location.hash)){ setTimeout(()=>{ addFriend(decodeURIComponent(location.hash)); history.replaceState(null, '', location.pathname); }, 1500); }
 $('rankTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; rankTab = b.dataset.r; renderRanks(); });
 $('rankBody').addEventListener('click', e => {
-  if (e.target.id === 'frShare'){ const n = $('frName').value.trim(); if (n){ S.me = n; save(); } shareFriendCode(); return; }
+  if (e.target.id === 'frShare'){ const n = cleanName($('frName').value); if (n){ S.me = n; save(); } if (S.me) shareFriendCode(); else askName(()=>{ show('ranks'); renderRanks(); if (S.me) shareFriendCode(); }, true); return; }
   if (e.target.id === 'frAdd'){ if (addFriend($('frIn').value)) renderRanks(); return; }
   const del = e.target.closest('button[data-del]'); if (del){ delete S.friends[del.dataset.del]; save(); renderRanks(); return; }
   const b = e.target.closest('button[data-t]'); if (!b || b.disabled) return; const t = S.tour, i = +b.dataset.t, x = tourTiers(t)[i];
@@ -1378,21 +1404,23 @@ let last = performance.now();
 function frame(now){ const dt = window.__freeze ? 0 : Math.min(.05, (now-last)/1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
 
 /* ====================== PULSANTI ====================== */
-$('bPlay').onclick = startCast; $('bAgain').onclick = startCast;
+const afterTut = f => () => (S.tut >= 4 ? askName(f) : f());
+$('bPlay').onclick = startCast; $('bAgain').onclick = afterTut(startCast);
 $('bShop').onclick = () => { shopReturn='menu'; shopTab='attrezzatura'; renderShop(); show('shop'); };
-$('bShop2').onclick = () => { shopReturn='result'; shopTab='attrezzatura'; renderShop(); show('shop'); };
+$('bShop2').onclick = afterTut(() => { shopReturn='result'; shopTab='attrezzatura'; renderShop(); show('shop'); });
 $('bPerle').onclick = () => { shopReturn='menu'; shopTab='perle'; renderShop(); show('shop'); };
 $('bShopBack').onclick = () => { refreshMenu(); show(shopReturn); };
 $('bAlbum').onclick = () => { albumTab = S.world; renderAlbum(); show('album'); };
 $('bAlbumBack').onclick = () => { refreshMenu(); show('menu'); };
 $('bMis').onclick = () => { renderMissions(); show('missions'); };
 $('bMisBack').onclick = () => { refreshMenu(); show('menu'); };
-$('bMenu').onclick = () => { state='menu'; cheer = 0; refreshMenu(); show('menu'); maybeDaily(); };
+$('bMenu').onclick = afterTut(() => { state='menu'; cheer = 0; refreshMenu(); show('menu'); maybeDaily(); });
 $('bSet').onclick = () => { openSettings(); show('settings'); };
 $('bSetBack').onclick = () => { resetArm = 0; refreshMenu(); show('menu'); };
 let resetArm = 0;
 function openSettings(){
   applyLang();
+  $('sName').value = S.me || ''; $('sName').placeholder = tr('Pescatore','Fisher');
   $('sMus').value = S.mus; $('sSfx').value = S.sfx; $('sVoice').checked = S.voiceOn; $('sVib').checked = S.vibOn;
   $('bReset').classList.remove('sure'); $('bReset').textContent = tr('Azzera','Reset'); $('resetTxt').textContent = tr('Monete, attrezzatura e album','Coins, gear and album');
   $('ver').textContent = tr('Costa il Pescatore · versione ','Costa the Fisherman · version ')+VERSION;
@@ -1475,6 +1503,7 @@ if ('serviceWorker' in navigator && location.protocol==='https:' && !window.Cost
 }
 // app Android: tasto Indietro e pausa
 window.__costaBack = () => {
+  if (current==='nameP'){ $('bNameSkip').click(); return true; }
   if (['shop','album','settings','missions','daily','ranks'].includes(current)){ ({shop:$('bShopBack'), album:$('bAlbumBack'), settings:$('bSetBack'), missions:$('bMisBack'), daily:$('bDaily'), ranks:$('bRanksBack')})[current].click(); return true; }
   if (current==='result'){ $('bMenu').click(); return true; }
   return false;
