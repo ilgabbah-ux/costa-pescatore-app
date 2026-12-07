@@ -28,20 +28,19 @@ class AppBridge(private val act: Activity) {
     }
     @JavascriptInterface fun setLang(lang: String) {}
 
-    /** list = [{id, at (ms), title, text}] — promemoria locali, nessun server. */
+    /** "granted" se le notifiche sono permesse (sempre, prima di Android 13), altrimenti "ask". */
+    @JavascriptInterface fun notifState(): String =
+        if (Build.VERSION.SDK_INT < 33 || act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) "granted" else "ask"
+
+    /** Chiede il permesso: solo dopo che il gioco ha spiegato a cosa serve e il giocatore ha detto sì. */
+    @JavascriptInterface fun askNotif() {
+        if (Build.VERSION.SDK_INT >= 33) act.runOnUiThread { act.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 77) }
+    }
+
+    /** list = [{id, at (ms), title, text}] — promemoria locali, nessun server. Salvati anche per riprogrammarli dopo un riavvio. */
     @JavascriptInterface fun schedule(list: String) {
-        val arr = try { JSONArray(list) } catch (_: Exception) { return }
-        if (Build.VERSION.SDK_INT >= 33 && act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            act.runOnUiThread { act.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 77) }
-        }
-        val am = act.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val it = Intent(act, NotifReceiver::class.java)
-                .putExtra("id", o.getInt("id")).putExtra("title", o.getString("title")).putExtra("text", o.getString("text"))
-            val pi = PendingIntent.getBroadcast(act, o.getInt("id"), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            am.cancel(pi)
-            am.set(AlarmManager.RTC, o.getLong("at"), pi)
-        }
+        try { JSONArray(list) } catch (_: Exception) { return }
+        act.getSharedPreferences("costa", Context.MODE_PRIVATE).edit().putString("notifs", list).apply()
+        Reminders.set(act, list)
     }
 }

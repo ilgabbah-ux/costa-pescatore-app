@@ -1,7 +1,7 @@
 /* Costa il Pescatore — gioco completo: 4 mondi, missioni, premio del giorno, boss, ostacoli, tutorial, costumi, Perle */
 (() => {
 'use strict';
-const VERSION = '0.7.1';
+const VERSION = '0.8.0';
 
 /* ====================== DATI ====================== */
 // id, nome, valore, profondità min/max (m), larghezza, velocità, peso spawn
@@ -245,11 +245,14 @@ const freshSave = () => ({coins:0,best:0,total:0,lv:{lenza:0,amo:0,mulinello:0,e
   mus:70,sfx:90,voiceOn:true,vibOn:true, world:'lago', bestW:{}, cos:['base'], cosSel:'base', perle:0, pass:false,
   escaOro:0, tut:0, mis:null, daily:{last:'',streak:0}, lastPlay:'', bosses:{}, perfects:0,
   lang:null, tour:{}, evSaid:'', ads:{d:'',n:0}, mx:{lenza:0,amo:0,mulinello:0,esca:0}, salv:0, trails:[''], trail:'', bStar:{}, rec:{}, giants:0,
-  pf:{d:'',n:0}, me:'', uid:'', friends:{}, xmas:{y:0,g:0,done:0}, ach:{}, stats:{runs:0,depth:0,earn:0,fish:0,obst:0,bossTry:0,bossWin:0,maxD:0,days:{}}});
+  pf:{d:'',n:0}, tok:[], lic:{l:1,x:0}, me:'', uid:'', friends:{}, xmas:{y:0,g:0,done:0}, ach:{}, stats:{runs:0,depth:0,earn:0,fish:0,obst:0,bossTry:0,bossWin:0,maxD:0,days:{}}});
 let S = freshSave();
 try { const L = JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'); S = Object.assign(freshSave(), L); S.lv = Object.assign(freshSave().lv, L.lv||{}); S.mx = Object.assign(freshSave().mx, L.mx||{});
   if (L.runs && L.tut==null) S.tut = 9;
-  if (!L.bestW && L.best) S.bestW = {lago:L.best}; } catch(e) {}
+  if (!L.bestW && L.best) S.bestW = {lago:L.best};
+  // chi giocava già prima della Licenza parte dal livello che si è guadagnato (senza perle arretrate)
+  if (!L.lic && S.runs){ const st = S.stats||{}; let x = Math.round((st.depth||0)/5 + (st.fish||S.total||0)*3 + Object.keys(S.dex||{}).length*25), l = 1;
+    while (x >= 100 + 40*(l-1)){ x -= 100 + 40*(l-1); l++; } S.lic = {l, x}; } } catch(e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e) {} };
 if (!S.uid){ S.uid = Math.random().toString(36).slice(2,10); }
 if (!S.lang) S.lang = /^it/i.test(navigator.language||'it') ? 'it' : 'en';
@@ -269,6 +272,10 @@ const I18N = {
   tutD:['Riparte al prossimo lancio','Starts on your next cast'], tutB:['Rivedi','Replay'], stats:['Statistiche per i test','Stats for testers'], statsD:['Copia i tuoi numeri e mandali a Costa','Copy your numbers and send them to Costa'],
   copy:['Copia','Copy'], saveT:['Salvataggio','Save'], saveD:['Copia il codice per spostare la partita su un altro telefono','Copy the code to move your game to another phone'], export:['Copia','Copy'], import:['Carica','Load'], load:['Carica','Load'], reset:['Azzera i progressi','Reset progress'], tour:['Torneo','Tournament'], records:['Record','Records'], friends:['Amici','Friends'], gplay:['Classifica Google Play','Google Play ranking'], nameK:['Serve per la classifica con gli amici','It\'s for the ranking with your friends'], nameT:['Come ti chiami, pescatore?','What\'s your name, fisher?'], nameOk:['Fatto','Done'], nameSkip:['Dopo','Later'], nameR:['Il tuo nome','Your name'], nameRD:['Quello che vedono gli amici in classifica','What your friends see in the ranking'],
   loading:['Costa sta preparando le esche…','Costa is getting the bait ready…'],
+  lic:['Licenza','License'],
+  notifK:['Promemoria','Reminders'], notifT:['Ti avviso quando c\'è il premio?','Shall I tell you when the reward is ready?'],
+  notifD:['Al massimo un avviso al giorno per il premio e uno il sabato per il torneo. Niente spam, parola di Costa.','At most one reminder a day for the reward and one on Saturday for the tournament. No spam, Costa\'s word.'],
+  notifOk:['Sì, avvisami','Yes, remind me'], notifNo:['No grazie','No thanks'],
 };
 function applyLang(){
   document.documentElement.lang = S.lang;
@@ -421,12 +428,13 @@ function flushSay(){ if (!pending || voicePlaying() || performance.now() < sayUn
 let hintT = 0;
 function hint(t, ms=1800){ $('hint').textContent = t; $('hint').classList.add('on'); clearTimeout(hintT); if (ms) hintT = setTimeout(()=>$('hint').classList.remove('on'), ms); }
 function hideHint(){ $('hint').classList.remove('on'); }
-const PANELS = ['menu','result','shop','album','settings','missions','daily','ranks','nameP'];
+const PANELS = ['menu','result','shop','album','settings','missions','daily','ranks','nameP','notifP'];
 let current = 'menu';
 function show(id){
   current = id;
   PANELS.forEach(p=>$(p).hidden = p!==id);
   document.body.classList.toggle('inmenu', id==='menu');
+  document.body.classList.toggle('inpanel', !!id); // fuori dal gioco gli avvisi vanno in alto, così non coprono i pulsanti
   if (id==='menu') requestAnimationFrame(()=>document.body.style.setProperty('--cardH', document.querySelector('.menuCard').offsetHeight+'px'));
 }
 let shopReturn = 'menu', shopTab = 'attrezzatura', albumTab = 'lago';
@@ -537,8 +545,31 @@ function ensureTour(){
 const tourTiers = t => [.5,.75,.95].map((p,i) => ({need:Math.max(30, Math.round(t.maxD*p/10)*10), rw:BAL.tourRewards[i], pearl:i===2}));
 const tourClaimable = () => { const t = isWeekend() && S.tour && S.tour.k===tourKey() ? S.tour : null; return t ? tourTiers(t).filter((x,i)=>t.best>=x.need && !t.got.includes(i)).length : 0; };
 
+/* ---- Licenza di pesca: livelli senza fine, punti (XP) da ogni lancio, perle in premio ---- */
+const LIC_TITLES = [
+  ['Novellino','Rookie'], ['Pescatore della domenica','Sunday angler'], ['Lanciatore','Caster'], ['Esperto di esche','Bait expert'],
+  ['Lupo di lago','Lake wolf'], ['Mastro del mulinello','Reel master'], ['Capitano','Captain'], ['Cacciatore di boss','Boss hunter'],
+  ['Re del fondale','King of the deep'], ['Leggenda dell\'EDT','EDT legend'], ['Sukaediscion','Sukaediscion'],
+];
+const licNeed = l => 100 + 40*(l-1);                       // punti per passare dal livello l al successivo
+const licTitle = l => { const t = LIC_TITLES[Math.min(LIC_TITLES.length-1, Math.floor((l-1)/5))]; return tr(t[0], t[1]); };
+function addXP(x){
+  if (!S.lic) S.lic = {l:1, x:0};
+  S.lic.x += x; let up = 0, perle = 0;
+  while (S.lic.x >= licNeed(S.lic.l)){ S.lic.x -= licNeed(S.lic.l); S.lic.l++; up++;
+    perle += (BAL.licPerle ?? 5) + (S.lic.l % 5 === 0 ? (BAL.licBonus ?? 25) : 0); }
+  if (perle) S.perle += perle;
+  return {up, perle};
+}
+function refreshLic(){
+  const L = S.lic || {l:1, x:0};
+  $('mLic').textContent = tr('Liv. ','Lv. ')+L.l; $('mLicBar').style.width = Math.round(100*L.x/licNeed(L.l))+'%';
+}
+$('bLic').onclick = () => { const L = S.lic || {l:1, x:0};
+  toast(tr(`Licenza liv. ${L.l} · ${licTitle(L.l)} — mancano ${licNeed(L.l)-L.x} punti`, `License lv. ${L.l} · ${licTitle(L.l)} — ${licNeed(L.l)-L.x} points to go`)); };
+
 function refreshMenu(){
-  ensureMissions(); applyLang();
+  ensureMissions(); applyLang(); refreshLic();
   $('mCoins').textContent = fmt(S.coins); $('mBest').textContent = (S.bestW[S.world]||0)+' m';
   const wf = W().fish; $('mDex').textContent = wf.filter(f=>S.dex[f.id]).length+'/'+wf.length;
   $('mPerle').textContent = fmt(S.perle);
@@ -796,11 +827,18 @@ const PRICES = {};
 function priceOf(id){ return PRICES[id] || PRODUCTS.find(p=>p.id===id).price; }
 function buyProduct(id){ if (!window.CostaBilling){ toast(tr('Disponibile nell\'app Android','Available in the Android app')); return; } try { window.CostaBilling.buy(id); } catch(e){ toast(tr('Acquisto non riuscito','Purchase failed')); } }
 window.onCostaPrices = json => { try { Object.assign(PRICES, typeof json==='string'?JSON.parse(json):json); if (current==='shop') renderShop(); } catch(e){} };
-window.onCostaPurchase = id => {
-  const p = PRODUCTS.find(x=>x.id===id); if (!p) return;
+// L'app chiama questa funzione con l'id e il codice d'acquisto (token). Ritorna true quando le perle sono
+// salvate: solo allora l'app "consuma" l'acquisto. Lo stesso token non viene mai accreditato due volte.
+window.onCostaPurchase = (id, token) => {
+  const p = PRODUCTS.find(x=>x.id===id); if (!p) return false;
+  if (!Array.isArray(S.tok)) S.tok = [];
   if (p.kind==='pass'){ if (!S.pass){ S.pass = true; say(LINES.pass[0], 3000, null, 3); toast(tr('Pass del Pescatore attivato!','Fisherman\'s Pass activated!')); } }
-  else { S.perle += p.perle; toast(tr(`+${p.perle} perle`,`+${p.perle} pearls`)); SFX.coin(); }
-  save(); if (current==='shop') renderShop(); refreshMenu();
+  else if (!token || !S.tok.includes(token)){
+    S.perle += p.perle; if (token){ S.tok.push(token); if (S.tok.length > 40) S.tok.shift(); }
+    toast(tr(`+${p.perle} perle`,`+${p.perle} pearls`)); SFX.coin();
+  }
+  save(); if (current==='shop') renderShop(); refreshMenu(); cloudSave(true);
+  return true;
 };
 window.onCostaError = m => toast(m);
 if (window.CostaBilling){ try { window.CostaBilling.prices(); window.CostaBilling.restore(); } catch(e){} }
@@ -947,6 +985,8 @@ function endRun(){
   const st = S.stats; st.runs++; st.depth += d; st.earn += earn; st.fish += caught.length; st.maxD = Math.max(st.maxD, d);
   if (run.bumped) st.obst++; if (boss){ st.bossTry++; if (boss.caught) st.bossWin++; } st.days[today()] = (st.days[today()]||0)+1;
   const dk = Object.keys(st.days); if (dk.length > 30) delete st.days[dk[0]];
+  const xp = Math.round(d/5 + caught.length*3 + run.newDex.length*25 + (boss && boss.caught ? 60 : 0) + (run.perfect ? 5 : 0));
+  const lv = addXP(xp);
   save(); if (earn) SFX.coin();
   if (window.CostaGames) safe(()=>{ window.CostaGames.submit('depth', d); window.CostaGames.submit('loot', earn); });
   lastEarn = earn; doubled = false; cloudSave();
@@ -960,14 +1000,16 @@ function endRun(){
   if (run.ev && run.ev.id) extras.push(`<span class="it new">${nm(run.ev)}</span>`);
   if (run.mult > 1) extras.push(`<span class="it new">${tr('Moltiplicatore','Multiplier')} ×${run.mult.toFixed(2).replace(/\.?0+$/,'')}</span>`);
   if (t) extras.push(`<span class="it">${tr('Torneo','Tournament')}: ${t.best} m</span>`);
+  if (run.gifts) extras.push(`<span class="it new">${tr('Regali','Presents')} ${run.gifts} · ${Math.min(xmasState().g,XMAS_GOAL)}/${XMAS_GOAL}</span>`);
+  extras.push(`<span class="it ${lv.up?'new':''}">${tr('Licenza','License')} +${xp} ${tr('punti','pts')}${lv.up ? ' · '+tr('liv. ','lv. ')+S.lic.l : ''}</span>`);
   $('rList').innerHTML = Object.entries(run.list).map(([id,k]) => {
     const isNew = run.newDex.includes(id), img = id.startsWith('boss_') ? WORLDS.find(x=>'boss_'+x.id===id).boss.id : id;
     return `<span class="it ${isNew?'new':''}"><img src="assets/${img}.webp" alt="">${k}×${isNew?tr(' NUOVO',' NEW'):''}</span>`;
   }).join('') + extras.join('');
   $('bShop2').classList.toggle('pulse', wasTut);
   $('bDouble').hidden = !canDouble(); $('bDouble').disabled = false; doubleLabel();
-  if (run.gifts) extras.push(`<span class="it new">${tr('Regali','Presents')} ${run.gifts} · ${Math.min(xmasState().g,XMAS_GOAL)}/${XMAS_GOAL}</span>`);
   applyLang(); show('result');
+  if (lv.up) setTimeout(()=>toast(tr(`Licenza di pesca: livello ${S.lic.l} · ${licTitle(S.lic.l)} · +${lv.perle} perle`, `Fishing license: level ${S.lic.l} · ${licTitle(S.lic.l)} · +${lv.perle} pearls`)), 900);
   const medals = checkAch();
   if (run.xdone){ say(LINES.xdone[0], 3000, null, 3); setTimeout(()=>toast(tr('Costume di Babbo Natale sbloccato!','Santa outfit unlocked!')), 400); }
   else if (wasTut) say(LINES.tut4[0], 3200, null, 3);
@@ -1010,6 +1052,19 @@ function countUp(el, v){
 }
 
 /* ====================== EFFETTI ====================== */
+// Bagliore attorno agli sprite: calcolato una volta sola e poi riusato (shadowBlur a ogni fotogramma rallenta i telefoni economici)
+const GLOWS = new WeakMap();
+function drawGlow(img, x, y, w, h, col, blur, alpha=1){
+  let m = GLOWS.get(img); if (!m){ m = new Map(); GLOWS.set(img, m); }
+  const k = col+'|'+blur+'|'+Math.round(w)+'|'+Math.round(h); let g = m.get(k);
+  if (!g){ const Rz = 2, pad = Math.ceil(blur*1.2), c = document.createElement('canvas');
+    c.width = Math.ceil((w+pad*2)*Rz); c.height = Math.ceil((h+pad*2)*Rz);
+    const x2 = c.getContext('2d'), off = w + pad*2 + 40; x2.scale(Rz, Rz);
+    x2.shadowColor = col; x2.shadowBlur = blur; x2.shadowOffsetX = off*Rz; x2.drawImage(img, pad - off, pad, w, h);
+    g = {c, pad}; m.set(k, g); }
+  const a = ctx.globalAlpha; ctx.globalAlpha = a*Math.max(0, Math.min(1, alpha));
+  ctx.drawImage(g.c, x - g.pad, y - g.pad, w + g.pad*2, h + g.pad*2); ctx.globalAlpha = a;
+}
 function splash(x, y, n){ for (let i=0;i<n;i++) parts.push({x, y, vx:(Math.random()-.5)*220, vy:-Math.random()*320-60, life:.7+Math.random()*.4, t:0, k:'drop', s:1.2+Math.random()*1.8}); }
 function bubbles(x, y, n){ for (let i=0;i<n;i++) parts.push({x:x+(Math.random()-.5)*10, y, vx:(Math.random()-.5)*14, vy:-45-Math.random()*55, life:1+Math.random(), t:0, k:'bub', s:1.2+Math.random()*2.2}); }
 function burst(x, y, col, n=18){ for (let i=0;i<n;i++){ const a = Math.random()*6.28, s = 80+Math.random()*220; parts.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:.5+Math.random()*.3, t:0, k:'spark', s:2+Math.random()*3, col}); } }
@@ -1284,28 +1339,29 @@ function draw(){
   // ostacoli
   for (const o of obst){ if (o.y < top-80 || o.y > bot+80) continue; const s = SPR[o.k]; if (!s) continue;
     const bob = Math.sin(o.ph*1.5)*(o.o.bob?6:1.5); ctx.save(); ctx.translate(o.x, o.y+bob); ctx.rotate(Math.sin(o.ph*.7)*.04);
-    ctx.shadowColor = o.o.bob ? 'rgba(255,90,140,.85)' : `rgba(255,70,50,${.35+Math.sin(time*4+o.ph)*.2})`; ctx.shadowBlur = o.o.bob ? 16 : 12; ctx.drawImage(s.r, -s.w/2, -s.h/2, s.w, s.h); ctx.restore(); }
+    if (o.o.bob) drawGlow(s.r, -s.w/2, -s.h/2, s.w, s.h, 'rgba(255,90,140,.85)', 16); else drawGlow(s.r, -s.w/2, -s.h/2, s.w, s.h, 'rgba(255,70,50,.55)', 12, .64+Math.sin(time*4+o.ph)*.36);
+    ctx.drawImage(s.r, -s.w/2, -s.h/2, s.w, s.h); ctx.restore(); }
   // potenziamenti
   for (const p of powers){ if (p.got || p.y < top-60 || p.y > bot+60) continue; const sp = SPR['pw_'+p.k], P = POWERS[p.k], pul = 1 + Math.sin(time*4+p.ph)*.08;
     ctx.save(); ctx.translate(p.x, p.y + Math.sin(time*2+p.ph)*4); ctx.scale(pul, pul);
     ctx.fillStyle = `rgba(${P.col},.18)`; ctx.beginPath(); ctx.arc(0,0,P.w*.75,0,6.28); ctx.fill();
-    ctx.shadowColor = `rgba(${P.col},.9)`; ctx.shadowBlur = 18;
-    if (sp) ctx.drawImage(sp.r, -sp.w/2, -sp.h/2, sp.w, sp.h); else { ctx.fillStyle = `rgb(${P.col})`; ctx.beginPath(); ctx.arc(0,0,P.w/2,0,6.28); ctx.fill(); }
+    if (sp){ drawGlow(sp.r, -sp.w/2, -sp.h/2, sp.w, sp.h, `rgba(${P.col},.9)`, 18); ctx.drawImage(sp.r, -sp.w/2, -sp.h/2, sp.w, sp.h); } else { ctx.fillStyle = `rgb(${P.col})`; ctx.beginPath(); ctx.arc(0,0,P.w/2,0,6.28); ctx.fill(); }
     ctx.restore(); }
   // tesori
   for (const it of items){ if (it.got || it.y < top-60 || it.y > bot+60) continue; const s = SPR[it.it.id]; if (!s) continue;
-    ctx.save(); ctx.shadowColor='rgba(255,220,120,.65)'; ctx.shadowBlur = 12; ctx.drawImage(s.r, it.x - s.w/2, it.y - s.h/2 + Math.sin(time*2+it.ph)*3, s.w, s.h); ctx.restore(); }
+    const iy = it.y - s.h/2 + Math.sin(time*2+it.ph)*3; drawGlow(s.r, it.x - s.w/2, iy, s.w, s.h, 'rgba(255,220,120,.65)', 12); ctx.drawImage(s.r, it.x - s.w/2, iy, s.w, s.h); }
   // pesci
   for (const f of fishes){ if (f.caught || f.y < top-60 || f.y > bot+60) continue; const s = SPR[f.f.id]; if (!s) continue;
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin(f.ph)*.04);
-    if (f.f.gold){ ctx.shadowColor='rgba(255,215,90,.95)'; ctx.shadowBlur = 20; } else if (w.dark && f.f.v >= 100){ ctx.shadowColor='rgba(90,200,255,.75)'; ctx.shadowBlur = 12; } else if (f.f.v >= 160){ ctx.shadowColor='rgba(120,240,230,.55)'; ctx.shadowBlur = 10; }
-    ctx.drawImage(f.dir>0?s.r:s.l, -s.w/2, -s.h/2, s.w, s.h); ctx.restore(); }
+    const fi = f.dir>0?s.r:s.l;
+    if (f.f.gold) drawGlow(fi, -s.w/2, -s.h/2, s.w, s.h, 'rgba(255,215,90,.95)', 20); else if (w.dark && f.f.v >= 100) drawGlow(fi, -s.w/2, -s.h/2, s.w, s.h, 'rgba(90,200,255,.75)', 12); else if (f.f.v >= 160) drawGlow(fi, -s.w/2, -s.h/2, s.w, s.h, 'rgba(120,240,230,.55)', 10);
+    ctx.drawImage(fi, -s.w/2, -s.h/2, s.w, s.h); ctx.restore(); }
   // boss
   if (boss && !boss.caught && boss.y > top-150 && boss.y < bot+150){
     const s = SPR['boss_'+run.w.id];
     if (s){ ctx.save(); ctx.translate(boss.x + (boss.hitT>0 ? Math.sin(time*60)*4 : 0), boss.y); ctx.rotate(Math.sin(boss.ph)*.03);
-      ctx.shadowColor = boss.hitT>0 ? 'rgba(255,120,60,.9)' : 'rgba(255,80,60,.45)'; ctx.shadowBlur = 24;
-      ctx.drawImage(boss.dir>0?s.r:s.l, -s.w/2, -s.h/2, s.w, s.h); ctx.restore();
+      const bi = boss.dir>0?s.r:s.l; drawGlow(bi, -s.w/2, -s.h/2, s.w, s.h, boss.hitT>0 ? 'rgba(255,120,60,.9)' : 'rgba(255,80,60,.45)', 24);
+      ctx.drawImage(bi, -s.w/2, -s.h/2, s.w, s.h); ctx.restore();
       const bw = 120, bx = boss.x - bw/2, by = boss.y - s.h/2 - 22;
       ctx.fillStyle='rgba(6,26,36,.85)'; rr(bx-6, by-18, bw+12, 30, 9); ctx.fill();
       ctx.fillStyle='#ffb25c'; ctx.font='800 13px "Barlow Condensed",sans-serif'; ctx.textAlign='center'; ctx.fillText(nm(boss.B).toUpperCase() + (boss.star>1 ? ' '+'★'.repeat(boss.star) : ''), boss.x, by-4); ctx.textAlign='left';
@@ -1334,7 +1390,7 @@ function draw(){
   // pesci in volo
   for (const f of flying){ if (f.done || f.delay>0) continue; const s = SPR[f.c.id]; if (!s) continue;
     const sc = f.c.boss ? .6 : 1;
-    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); if (f.c.gold){ ctx.shadowColor='rgba(255,215,90,.9)'; ctx.shadowBlur=18; }
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); if (f.c.gold) drawGlow(s.r, -s.w*sc/2, -s.h*sc/2, s.w*sc, s.h*sc, 'rgba(255,215,90,.9)', 18);
     ctx.drawImage(s.r, -s.w*sc/2, -s.h*sc/2, s.w*sc, s.h*sc); ctx.restore(); }
   for (const p of parts){ const a = 1 - p.t/p.life;
     if (p.k==='bub'){ const bx = p.x + Math.sin(p.t*9 + p.s*3)*1.2;
@@ -1404,7 +1460,22 @@ let last = performance.now();
 function frame(now){ const dt = window.__freeze ? 0 : Math.min(.05, (now-last)/1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
 
 /* ====================== PULSANTI ====================== */
-const afterTut = f => () => (S.tut >= 4 ? askName(f) : f());
+const afterTut = f => () => (S.tut >= 4 ? askName(() => askNotif(f)) : f());
+/* ---- Permesso notifiche (Android 13+): chiesto una volta sola, dopo qualche lancio, spiegando a cosa serve ---- */
+let notifNext = null, notifBack = 'menu';
+function askNotif(next){
+  const st = window.CostaApp && window.CostaApp.notifState ? safe(()=>window.CostaApp.notifState()) : null;
+  if (!st || st === 'granted' || S.notifAsked || (S.runs||0) < 4){ next && next(); return; }
+  notifNext = next || null; notifBack = current; applyLang(); show('notifP');
+}
+function closeNotif(ok){
+  S.notifAsked = 1; save();
+  if (ok) safe(()=>window.CostaApp.askNotif());
+  const n = notifNext; notifNext = null; if (n) n(); else show(notifBack);
+  if (ok) scheduleNotifs();
+}
+$('bNotifOk').onclick = () => closeNotif(true);
+$('bNotifNo').onclick = () => closeNotif(false);
 $('bPlay').onclick = startCast; $('bAgain').onclick = afterTut(startCast);
 $('bShop').onclick = () => { shopReturn='menu'; shopTab='attrezzatura'; renderShop(); show('shop'); };
 $('bShop2').onclick = afterTut(() => { shopReturn='result'; shopTab='attrezzatura'; renderShop(); show('shop'); });
@@ -1458,17 +1529,36 @@ function cloudSave(force){
 window.onCostaCloud = json => { // all'avvio: se nel cloud c'è una partita più avanti, la riprende
   try { const C = typeof json === 'string' ? JSON.parse(json) : json; if (!C || progress(C) <= progress(S)) { cloudSave(true); return; }
     const keep = {mus:S.mus, sfx:S.sfx, voiceOn:S.voiceOn, vibOn:S.vibOn, lang:S.lang};
-    S = Object.assign(freshSave(), C, keep); S.pass = S.pass || C.pass; save(); refreshMenu(); toast(tr('Partita ripresa dal cloud','Game restored from the cloud'));
+    // perle, costumi, scie e acquisti comprati su questo telefono non si perdono: si uniscono a quelli del cloud
+    const L = S, uni = (a, b) => [...new Set([...(a||[]), ...(b||[])])];
+    S = Object.assign(freshSave(), C, keep); S.pass = !!(L.pass || C.pass);
+    S.perle = Math.max(+L.perle||0, +C.perle||0); S.cos = uni(C.cos, L.cos); S.trails = uni(C.trails, L.trails); S.tok = uni(C.tok, L.tok).slice(-40);
+    S.friends = Object.assign({}, L.friends, C.friends);
+    save(); refreshMenu(); toast(tr('Partita ripresa dal cloud','Game restored from the cloud'));
   } catch(e){}
 };
 const b64e = t => btoa(unescape(encodeURIComponent(t))), b64d = t => decodeURIComponent(escape(atob(t)));
-$('bExport').onclick = () => copyText('COSTA1:'+b64e(JSON.stringify(S)), tr('Codice copiato: tienilo da parte (WhatsApp, note…)','Code copied: keep it somewhere safe'));
+// Codice di salvataggio firmato (COSTA2): se qualcuno lo modifica a mano non viene accettato.
+// Il Pass non viaggia mai nel codice: arriva solo da Google Play (si ripristina da solo nell'app).
+const sigOf = t => { let h1 = 0xdeadbeef ^ 77, h2 = 0x41c6ce57 ^ 77; const k = 'c0sta·edt·sukaediscion·'+t;
+  for (let i=0;i<k.length;i++){ const c = k.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (h2>>>0).toString(36) + (h1>>>0).toString(36); };
+$('bExport').onclick = () => { const {pass, tok, ...data} = S; const p = b64e(JSON.stringify(data));
+  copyText('COSTA2:'+p+'.'+sigOf(p), tr('Codice copiato: tienilo da parte (WhatsApp, note…)','Code copied: keep it somewhere safe')); };
 $('bImport').onclick = () => { $('impBox').hidden = !$('impBox').hidden; };
 $('bImportGo').onclick = () => {
-  const v = $('impTxt').value.trim().replace(/^COSTA1:/,'');
-  try { const C = JSON.parse(b64d(v)); if (typeof C.coins !== 'number') throw 0;
-    const keep = {mus:S.mus, sfx:S.sfx, voiceOn:S.voiceOn, vibOn:S.vibOn, lang:S.lang};
+  const v = $('impTxt').value.replace(/\s+/g,'');
+  try { let C;
+    const m2 = v.match(/^COSTA2:([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/);
+    if (m2){ if (sigOf(m2[1]) !== m2[2]) throw 0; C = JSON.parse(b64d(m2[1])); }
+    else { // vecchi codici COSTA1 (tester): accettati, ma le perle si fermano a 150
+      C = JSON.parse(b64d(v.replace(/^COSTA1:/,''))); C.perle = Math.min(150, Math.max(0, +C.perle||0)); }
+    if (typeof C.coins !== 'number') throw 0;
+    const keep = {mus:S.mus, sfx:S.sfx, voiceOn:S.voiceOn, vibOn:S.vibOn, lang:S.lang, pass:S.pass, tok:S.tok};
     S = Object.assign(freshSave(), C, keep); save(); $('impBox').hidden = true; $('impTxt').value = ''; refreshMenu(); openSettings(); toast(tr('Partita caricata!','Game loaded!')); cloudSave(true);
+    if (window.CostaBilling) safe(()=>window.CostaBilling.restore());
   } catch(e){ toast(tr('Codice non valido','Invalid code')); }
 };
 
@@ -1504,11 +1594,15 @@ if ('serviceWorker' in navigator && location.protocol==='https:' && !window.Cost
 // app Android: tasto Indietro e pausa
 window.__costaBack = () => {
   if (current==='nameP'){ $('bNameSkip').click(); return true; }
+  if (current==='notifP'){ $('bNotifNo').click(); return true; }
   if (['shop','album','settings','missions','daily','ranks'].includes(current)){ ({shop:$('bShopBack'), album:$('bAlbumBack'), settings:$('bSetBack'), missions:$('bMisBack'), daily:$('bDaily'), ranks:$('bRanksBack')})[current].click(); return true; }
   if (current==='result'){ $('bMenu').click(); return true; }
   return false;
 };
 window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} cloudSave(true); scheduleNotifs(); };
 window.__costaResume = () => { try { AC && AC.resume(); } catch(e){} };
-window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get items(){return items;}, xfish:XFISH, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}, get cam(){return camY;}, set cam(v){camY=v;}};
+// nel browser: musica e suoni si fermano quando cambi scheda o spegni lo schermo (nell'app lo fa già Android)
+if (!window.CostaApp) document.addEventListener('visibilitychange', () => { if (document.hidden) window.__costaPause(); else window.__costaResume(); });
+// strumenti di prova solo in locale o con ?debug: nel gioco pubblicato nessuno può toccare il salvataggio dalla console
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__costa = {VERSION, get state(){return state;}, get S(){return S;}, start:startCast, cast:doCast, get run(){return run;}, get hook(){return hook;}, get boss(){return boss;}, get items(){return items;}, xfish:XFISH, get obst(){return obst;}, get fishes(){return fishes;}, get powers(){return powers;}, get cam(){return camY;}, set cam(v){camY=v;}};
 })();

@@ -9,24 +9,28 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import android.os.Handler
+import android.os.Looper
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * Il gioco gira in una WebView su un'origine fissa (https://costa.app.local/),
  * così i salvataggi restano sempre gli stessi.
- * Ogni file viene preso prima dal sito (GitHub Pages: il gioco si aggiorna da solo all'apertura),
- * poi dalla copia salvata sul telefono, infine dalla copia inclusa nell'app (funziona anche offline).
+ * All'apertura Updater controlla files.json sul sito e scarica solo i file cambiati (il logo resta
+ * a schermo intanto, al massimo qualche secondo). Il gioco poi legge solo dal telefono: dalla versione
+ * scaricata o dalla copia inclusa nell'app, quindi funziona anche offline e non mescola mai versioni.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var billing: BillingBridge
-    @Volatile private var offlineUntil = 0L
+    private lateinit var updater: Updater
+    private val lock = Any()
+    @Volatile private var loaded = false
 
     companion object {
         const val ORIGIN = "https://costa.app.local/"
@@ -35,8 +39,11 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { !loaded }
+        updater = Updater(this, REMOTE, PackageInfoCompat.getLongVersionCode(packageManager.getPackageInfo(packageName, 0)).toInt())
+        updater.prepare()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -74,34 +81,32 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+        // aggiornamento: se arriva in tempo si gioca subito con la versione nuova,
+        // altrimenti si parte con quella di prima e la nuova si applica al prossimo avvio
+        Thread {
+            updater.update()
+            synchronized(lock) { if (!loaded) updater.apply() }
+            runOnUiThread { start() }
+        }.start()
+        Handler(Looper.getMainLooper()).postDelayed({ start() }, 7000)
+    }
+
+    private fun start() {
+        synchronized(lock) { if (loaded) return; loaded = true }
         web.loadUrl(ORIGIN + "index.html")
     }
 
     private fun mime(p: String) = when (p.substringAfterLast('.').lowercase()) {
         "html" -> "text/html"; "js" -> "application/javascript"; "css" -> "text/css"
         "webp" -> "image/webp"; "png" -> "image/png"; "mp3" -> "audio/mpeg"
-        "json", "webmanifest" -> "application/json"; else -> "application/octet-stream"
+        "json", "webmanifest" -> "application/json"; "woff2" -> "font/woff2"; else -> "application/octet-stream"
     }
 
     private fun serve(path: String): WebResourceResponse? {
         val type = mime(path)
         val enc = if (type.startsWith("text") || type.contains("javascript") || type.contains("json")) "utf-8" else null
-        val cache = File(filesDir, "web/$path")
-        // 1) dal sito, con tempi brevi: così il gioco è sempre aggiornato.
-        //    Se il sito non risponde, per un minuto si salta: senza rete l'avvio resta veloce
-        if (System.currentTimeMillis() >= offlineUntil) try {
-            val c = URL(REMOTE + path).openConnection() as HttpURLConnection
-            c.connectTimeout = 2500; c.readTimeout = 6000; c.useCaches = false
-            c.setRequestProperty("Cache-Control", "no-cache")
-            if (c.responseCode == 200) {
-                val bytes = c.inputStream.use { it.readBytes() }
-                try { cache.parentFile?.mkdirs(); cache.writeBytes(bytes) } catch (_: Exception) {}
-                return WebResourceResponse(type, enc, bytes.inputStream())
-            }
-        } catch (_: Exception) { offlineUntil = System.currentTimeMillis() + 60_000 }
-        // 2) dall'ultima copia scaricata
-        if (cache.exists()) return WebResourceResponse(type, enc, cache.inputStream())
-        // 3) dalla copia inclusa nell'app
+        val f = File(updater.web, path)
+        if (f.isFile && f.canonicalPath.startsWith(updater.web.canonicalPath)) return WebResourceResponse(type, enc, f.inputStream())
         return try { WebResourceResponse(type, enc, assets.open("game/$path")) } catch (_: Exception) { null }
     }
 

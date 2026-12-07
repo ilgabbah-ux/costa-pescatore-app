@@ -7,10 +7,7 @@
 <title>Costa il Pescatore</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/costa_avatar.webp">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div id="app">
@@ -42,9 +39,10 @@
       <button class="evBar" id="evBar" hidden><b id="evT"></b><small id="evD"></small></button>
       </div>
       <div class="worlds" id="worlds"></div>
-      <div class="stats two">
+      <div class="stats mstats">
         <div><img src="assets/ui_lenza.webp" alt=""><span><small data-i="record">Record</small><b id="mBest">0 m</b></span></div>
         <div><img src="assets/trota.webp" alt=""><span><small>Album</small><b id="mDex">0/12</b></span></div>
+        <div class="licBox" id="bLic" role="button"><img src="assets/costa_avatar.webp" alt=""><span><small data-i="lic">Licenza</small><b id="mLic">1</b><u class="licBar"><i id="mLicBar"></i></u></span></div>
       </div>
       <button class="btn play" id="bPlay"><span data-i="cast">Lancia l'amo</span><small id="playSub">Lago alpino</small></button>
       <nav class="tiles four">
@@ -133,6 +131,16 @@
     </div>
   </section>
 
+  <section class="panel" id="notifP" hidden>
+    <div class="card">
+      <p class="kicker" data-i="notifK">Promemoria</p>
+      <h2 class="title" data-i="notifT">Ti avviso quando c'è il premio?</h2>
+      <p class="notifD" data-i="notifD">Al massimo un avviso al giorno per il premio e uno il sabato per il torneo. Niente spam, parola di Costa.</p>
+      <button class="btn" id="bNotifOk" data-i="notifOk">Sì, avvisami</button>
+      <button class="btn ghost" id="bNotifNo" data-i="notifNo">No grazie</button>
+    </div>
+  </section>
+
   <!-- IMPOSTAZIONI -->
   <section class="panel" id="settings" hidden>
     <div class="card">
@@ -168,6 +176,6 @@
 
   <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p data-i="loading">Costa sta preparando le esche…</p></div>
 </div>
-<script src="game.js?v=14"></script>
+<script src="game.js?v=15"></script>
 </body>
 </html>

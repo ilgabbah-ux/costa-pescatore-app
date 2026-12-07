@@ -1,6 +1,6 @@
 # Costa il Pescatore: pubblicazione su Google Play
 
-Pacchetto: `com.gabbah.costapescatore` · versione 1.2.1 (4) · Android 8 e successivi · target API 36
+Pacchetto: `com.gabbah.costapescatore` · versione 1.5.0 (9) · Android 8 e successivi · target API 36
 
 ## File
 - `download/CostaPescatore.aab`: da caricare nella Play Console.
@@ -27,7 +27,7 @@ Rigenerare l'AAB: `android/build.sh` (copia il gioco dentro l'app e firma). Rico
 4. **Informativa privacy**: https://github.com/ilgabbah-ux/costa-pescatore-app/blob/main/PRIVACY.md
 5. **Sicurezza dei dati**: dati raccolti e condivisi solo dall'SDK AdMob per i video premio: "ID dispositivo o altri ID" (ID pubblicità) e "Diagnostica / interazioni con l'app", finalità "Pubblicità o marketing" e "Analisi"; dati crittografati in transito; non obbligatori per usare il gioco. Acquisti gestiti da Google Play.
 6. **Accesso alle app**: nessun login (Play Games è facoltativo).
-7. **Pubblicità**: sì (solo video premio facoltativi, mai obbligatori; assenti con il Pass).
+7. **Pubblicità**: sì (solo video premio facoltativi, mai obbligatori; col Pass i primi 3 raddoppi al giorno sono senza video).
 8. **Classificazione dei contenuti (IARC)**: gioco di pesca, nessuna violenza. Acquisti digitali: sì. Interazione tra utenti: no. Riferimenti ad alcol: lievi e umoristici (battute su birra e aperitivo); rispondi "sì" alla domanda sui riferimenti all'alcol se presente. Ci si aspetta PEGI 3–12.
 9. **Pubblico target**: 13 anni e più (consigliato, per i riferimenti scherzosi alla birra).
 10. **Categoria**: Giochi → Casual. Tag: pesca, arcade.

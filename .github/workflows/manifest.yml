@@ -1,0 +1,26 @@
+# Rigenera files.json (elenco file + impronte per gli aggiornamenti dell'app) a ogni modifica del gioco.
+name: files.json
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['files.json']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/manifest.py
+      - name: Salva se è cambiato e ripubblica il sito
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet files.json; then echo "files.json già a posto"; exit 0; fi
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add files.json
+          git commit -m "files.json aggiornato"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

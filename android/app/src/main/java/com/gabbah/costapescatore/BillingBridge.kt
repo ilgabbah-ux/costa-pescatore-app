@@ -67,18 +67,23 @@ class BillingBridge(private val act: Activity, private val web: WebView) : Purch
     private fun handle(p: Purchase) {
         if (p.purchaseState != Purchase.PurchaseState.PURCHASED) return
         val id = p.products.firstOrNull() ?: return
-        if (id in consumables) {
-            // le perle si consumano: si possono ricomprare
-            client.consumeAsync(ConsumeParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { res, _ ->
-                if (res.responseCode == BillingClient.BillingResponseCode.OK) give(id)
+        // Prima il gioco accredita e salva (risponde true), poi l'acquisto si consuma o si conferma.
+        // Se l'app si chiude nel mezzo, al prossimo avvio restore() lo ritrova e il gioco non lo accredita due volte (token).
+        give(id, p.purchaseToken) { ok ->
+            if (!ok) return@give
+            if (id in consumables) {
+                client.consumeAsync(ConsumeParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { _, _ -> }
+            } else if (!p.isAcknowledged) {
+                client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) {}
             }
-        } else {
-            if (!p.isAcknowledged) client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) {}
-            give(id)
         }
     }
 
-    private fun give(id: String) = js("window.onCostaPurchase && window.onCostaPurchase('$id')")
+    private fun give(id: String, token: String, done: (Boolean) -> Unit) = act.runOnUiThread {
+        web.evaluateJavascript("window.onCostaPurchase ? window.onCostaPurchase(${JSONObject.quote(id)}, ${JSONObject.quote(token)}) : false") { r ->
+            done(r == "true")
+        }
+    }
     private fun js(code: String) = act.runOnUiThread { web.evaluateJavascript(code, null) }
     fun close() { try { client.endConnection() } catch (_: Exception) {} }
 }

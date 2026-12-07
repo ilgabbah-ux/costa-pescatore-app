@@ -1,3 +1,11 @@
+/* Font Barlow inclusi nel gioco (licenza OFL, assets/fonts): funzionano offline e non contattano Google */
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/barlow-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:800;font-display:swap;src:url(assets/fonts/barlow-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}
 /* Costa il Pescatore — interfaccia: vetro scuro sul lago, arancio esca, oro monete, legno del logo */
 :root{
   --glass:rgba(5,24,33,.84);--glass2:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);
@@ -229,6 +237,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   background:#0d3340;border:1px solid var(--gold);color:var(--text);border-radius:14px;padding:9px 14px;font-weight:700;font-size:14px;
   opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+body.inpanel #toast{bottom:auto;top:calc(138px + env(safe-area-inset-top));transform:translate(-50%,-20px)}
+body.inpanel #toast.on{transform:translate(-50%,0)}
 body.inmenu #logo{max-height:min(18vh,170px)}
 /* v0.4 */
 .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -358,3 +368,10 @@ body.inmenu #logo{animation-name:bobMenu}
 .nameIn{display:block;width:100%;margin:14px 0 12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.3);color:inherit;padding:12px 14px;font:700 20px Barlow,sans-serif;text-align:center}
 .nameIn:focus,.setName:focus{outline:2px solid var(--lure);outline-offset:1px}
 .setName{width:140px;flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.3);color:inherit;padding:8px;font:600 14px Barlow,sans-serif}
+
+#notifP .notifD{color:var(--text);opacity:.85;margin:0 0 16px;font-size:15px;line-height:1.35}
+.mstats .licBox{cursor:pointer;position:relative}
+.mstats .licBox img{border-radius:50%}
+.licBar{display:block;height:4px;margin-top:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.licBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ffd98a);border-radius:3px;transition:width .4s}
+@media (max-width:380px){.mstats>div{gap:5px;padding:6px 7px}.mstats img{width:24px;height:24px}.mstats b{font-size:19px}}
