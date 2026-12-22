@@ -51,6 +51,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #sayTxt{font-family:var(--fd);font-weight:700;font-size:19px;line-height:1.15}
 
 
+/* indietro e menu: barra fissa sopra i pannelli, tasti compatti accanto alla profondità durante il lancio */
+#nav{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;max-width:440px;margin:0 auto;display:flex;justify-content:space-between;pointer-events:none}
+#nav .chip{pointer-events:auto;min-height:44px;padding:5px 15px 5px 9px;font-size:19px;text-transform:uppercase;color:var(--text)}
+#nav svg,.hBtn svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.hudL{display:flex;gap:6px;align-items:center}
+.hBtn{pointer-events:auto;display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:14px}
+#nav .chip:active,.hBtn:active{transform:scale(.95)}
+
 /* pannelli */
 .panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   padding:0 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(2,12,18,.6))}
@@ -369,9 +377,11 @@ body.inmenu #logo{animation-name:bobMenu}
 .nameIn:focus,.setName:focus{outline:2px solid var(--lure);outline-offset:1px}
 .setName{width:140px;flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.3);color:inherit;padding:8px;font:600 14px Barlow,sans-serif}
 
-#notifP .notifD{color:var(--text);opacity:.85;margin:0 0 16px;font-size:15px;line-height:1.35}
+#notifP .notifD,#pause .notifD{color:var(--text);opacity:.85;margin:0 0 16px;font-size:15px;line-height:1.35}
 .mstats .licBox{cursor:pointer;position:relative}
 .mstats .licBox img{border-radius:50%}
 .licBar{display:block;height:4px;margin-top:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
 .licBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ffd98a);border-radius:3px;transition:width .4s}
 @media (max-width:380px){.mstats>div{gap:5px;padding:6px 7px}.mstats img{width:24px;height:24px}.mstats b{font-size:19px}}
+/* v0.8.1: sotto la barra Indietro/Menu il pannello lascia libero lo spazio in alto */
+body.innav .card{max-height:calc(100% - 62px - env(safe-area-inset-top))}

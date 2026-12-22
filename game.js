@@ -1,7 +1,7 @@
 /* Costa il Pescatore — gioco completo: 4 mondi, missioni, premio del giorno, boss, ostacoli, tutorial, costumi, Perle */
 (() => {
 'use strict';
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 
 /* ====================== DATI ====================== */
 // id, nome, valore, profondità min/max (m), larghezza, velocità, peso spawn
@@ -273,6 +273,9 @@ const I18N = {
   copy:['Copia','Copy'], saveT:['Salvataggio','Save'], saveD:['Copia il codice per spostare la partita su un altro telefono','Copy the code to move your game to another phone'], export:['Copia','Copy'], import:['Carica','Load'], load:['Carica','Load'], reset:['Azzera i progressi','Reset progress'], tour:['Torneo','Tournament'], records:['Record','Records'], friends:['Amici','Friends'], gplay:['Classifica Google Play','Google Play ranking'], nameK:['Serve per la classifica con gli amici','It\'s for the ranking with your friends'], nameT:['Come ti chiami, pescatore?','What\'s your name, fisher?'], nameOk:['Fatto','Done'], nameSkip:['Dopo','Later'], nameR:['Il tuo nome','Your name'], nameRD:['Quello che vedono gli amici in classifica','What your friends see in the ranking'],
   loading:['Costa sta preparando le esche…','Costa is getting the bait ready…'],
   lic:['Licenza','License'],
+  back:['Indietro','Back'], menu:['Menu','Menu'], resume:['Continua a pescare','Keep fishing'], toMenu:['Torna al menu','Back to menu'],
+  pauseK:['Costa tiene ferma la lenza','Costa is holding the line'], pauseT:['Pausa','Paused'],
+  pauseD:['Se torni al menu adesso perdi le monete di questo lancio.','If you go back to the menu now you lose the coins from this cast.'],
   notifK:['Promemoria','Reminders'], notifT:['Ti avviso quando c\'è il premio?','Shall I tell you when the reward is ready?'],
   notifD:['Al massimo un avviso al giorno per il premio e uno il sabato per il torneo. Niente spam, parola di Costa.','At most one reminder a day for the reward and one on Saturday for the tournament. No spam, Costa\'s word.'],
   notifOk:['Sì, avvisami','Yes, remind me'], notifNo:['No grazie','No thanks'],
@@ -428,11 +431,12 @@ function flushSay(){ if (!pending || voicePlaying() || performance.now() < sayUn
 let hintT = 0;
 function hint(t, ms=1800){ $('hint').textContent = t; $('hint').classList.add('on'); clearTimeout(hintT); if (ms) hintT = setTimeout(()=>$('hint').classList.remove('on'), ms); }
 function hideHint(){ $('hint').classList.remove('on'); }
-const PANELS = ['menu','result','shop','album','settings','missions','daily','ranks','nameP','notifP'];
+const PANELS = ['menu','result','shop','album','settings','missions','daily','ranks','nameP','notifP','pause'];
 let current = 'menu';
 function show(id){
   current = id;
   PANELS.forEach(p=>$(p).hidden = p!==id);
+  const nav = !!id && id!=='menu'; $('nav').hidden = !nav; document.body.classList.toggle('innav', nav);
   document.body.classList.toggle('inmenu', id==='menu');
   document.body.classList.toggle('inpanel', !!id); // fuori dal gioco gli avvisi vanno in alto, così non coprono i pulsanti
   if (id==='menu') requestAnimationFrame(()=>document.body.style.setProperty('--cardH', document.querySelector('.menuCard').offsetHeight+'px'));
@@ -939,7 +943,7 @@ function newRun(){
   }
 }
 function startCast(){
-  ac(); pending = null; clearCombo(); newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true;
+  ac(); pending = null; clearCombo(); newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true; hudNav(true);
   camY = camSurf(); hideHint(); updateHud();
   if (run.tut){ pending = null; if (!voicePlaying()){ sayUntil = 0; } setTimeout(()=>say(LINES.tut1[0], 3000, null, 3), 150); }
 }
@@ -951,7 +955,7 @@ function doCast(){
   if (run.perfect){ S.perfects++; misProgress('perfect'); say(LINES.perfect[0]); } else if (!run.tut) say(pick(LINES.start));
   if (run.tut) setTimeout(()=>{ if (state==='down') say(LINES.tut2[0], 3200, null, 3); }, 500);
   else if (S.tut < 5){ S.tut = 5; setTimeout(()=>say(LINES.powerTip[0], 3000, null, 3), 1400); }
-  $('hCapChip').hidden = false; S.runs++; S.lastPlay = today(); save();
+  $('hCapChip').hidden = false; hudNav(false); S.runs++; S.lastPlay = today(); save();
 }
 function startUp(why){
   state = 'up'; reel(true); buzz(why==='bite'?35:15);
@@ -966,7 +970,8 @@ function surface(){
   if (!caught.length) setTimeout(endRun, 900);
 }
 function endRun(){
-  if (state==='result') return;
+  if (state!=='fly') return;                       // lancio già chiuso o abbandonato
+  if (current==='pause'){ run.endWait = 1; return; } // il risultato aspetta la fine della pausa
   state = 'result'; $('hud').hidden = true; hideHint();
   const d = Math.round(run.deepest), w = run.w;
   const rec = d > (S.bestW[w.id]||0); if (rec) S.bestW[w.id] = d;
@@ -1457,7 +1462,7 @@ function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,Math.
 
 /* ====================== LOOP ====================== */
 let last = performance.now();
-function frame(now){ const dt = window.__freeze ? 0 : Math.min(.05, (now-last)/1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
+function frame(now){ const dt = window.__freeze || current==='pause' ? 0 : Math.min(.05, (now-last)/1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
 
 /* ====================== PULSANTI ====================== */
 const afterTut = f => () => (S.tut >= 4 ? askName(() => askNotif(f)) : f());
@@ -1466,7 +1471,7 @@ let notifNext = null, notifBack = 'menu';
 function askNotif(next){
   const st = window.CostaApp && window.CostaApp.notifState ? safe(()=>window.CostaApp.notifState()) : null;
   if (!st || st === 'granted' || S.notifAsked || (S.runs||0) < 4){ next && next(); return; }
-  notifNext = next || null; notifBack = current; applyLang(); show('notifP');
+  notifNext = next || null; notifBack = current==='nameP' ? nameBack : current; applyLang(); show('notifP');
 }
 function closeNotif(ok){
   S.notifAsked = 1; save();
@@ -1485,7 +1490,7 @@ $('bAlbum').onclick = () => { albumTab = S.world; renderAlbum(); show('album'); 
 $('bAlbumBack').onclick = () => { refreshMenu(); show('menu'); };
 $('bMis').onclick = () => { renderMissions(); show('missions'); };
 $('bMisBack').onclick = () => { refreshMenu(); show('menu'); };
-$('bMenu').onclick = afterTut(() => { state='menu'; cheer = 0; refreshMenu(); show('menu'); maybeDaily(); });
+$('bMenu').onclick = afterTut(toMenu);
 $('bSet').onclick = () => { openSettings(); show('settings'); };
 $('bSetBack').onclick = () => { resetArm = 0; refreshMenu(); show('menu'); };
 let resetArm = 0;
@@ -1516,6 +1521,38 @@ $('bReset').onclick = () => {
   S = Object.assign(freshSave(), keep); save(); resetArm = 0; openSettings(); $('resetTxt').textContent = tr('Fatto: si riparte da zero (Pass e perle restano)','Done: starting from scratch (Pass and pearls stay)');
 };
 addEventListener('pointerdown', () => ac(), {passive:true});
+/* ---- Indietro e menu da ogni schermata (stessi comandi per i pulsanti e per il tasto Indietro di Android) ---- */
+// prima del lancio: indietro e menu; ad amo in acqua: solo pausa, così un tocco per sbaglio non fa perdere il pescato
+function hudNav(cast){ $('hBack').hidden = $('hMenu').hidden = !cast; $('hPause').hidden = cast; }
+function toMenu(){
+  const fromResult = state==='result';
+  if (state==='cast' && run.escaOro){ S.escaOro = 1; save(); } // lancio non fatto: l'esca d'oro torna disponibile
+  if (state!=='menu' && !fromResult){ reel(false); ramp(AMB, 0, .5); clearCombo(); clearSay(); hideHint(); caught = []; flying = []; parts = []; floaters = []; pointer.down = false; $('hud').hidden = true; camY = camSurf(); }
+  state = 'menu'; cheer = 0; resetArm = 0; refreshMenu(); show('menu');
+  if (fromResult) maybeDaily();
+}
+function pauseRun(){ reel(false); pointer.down = false; $('hud').hidden = true; applyLang(); show('pause'); }
+function resumeRun(){ $('hud').hidden = false; show(null); if (state==='up') reel(true); if (run.endWait){ run.endWait = 0; endRun(); } }
+const BACK_BTN = {shop:'bShopBack', album:'bAlbumBack', settings:'bSetBack', missions:'bMisBack', ranks:'bRanksBack', daily:'bDaily', result:'bMenu', pause:'bResume'};
+// nome e notifiche: si torna alla schermata di prima, senza far partire quello che veniva dopo
+function dropAsk(){
+  if (current==='nameP'){ nameNext = null; closeName(false); return true; }
+  if (current==='notifP'){ notifNext = null; closeNotif(false); return true; }
+  return false;
+}
+function goBack(){ // false = siamo già nel menu
+  if (current==='menu') return false;
+  if (dropAsk()) return true;
+  if (!current){ if (state==='cast') toMenu(); else if (state!=='result') pauseRun(); return true; }
+  $(BACK_BTN[current]).click(); return true;
+}
+function goMenu(){
+  if (current==='daily' || current==='result'){ $(BACK_BTN[current]).click(); return; } // il premio si ritira, il nome si chiede una volta
+  dropAsk(); toMenu();
+}
+$('navBack').onclick = $('hBack').onclick = goBack; $('hPause').onclick = pauseRun;
+$('navMenu').onclick = $('hMenu').onclick = goMenu;
+$('bResume').onclick = resumeRun; $('bQuit').onclick = toMenu;
 function maybeDaily(){ if (dailyAvailable() && S.runs > 0){ renderDaily(); show('daily'); } }
 
 /* ====================== SALVATAGGIO NEL CLOUD E CODICE ====================== */
@@ -1592,13 +1629,7 @@ if ('serviceWorker' in navigator && location.protocol==='https:' && !window.Cost
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && (state==='menu'||state==='result')){ reloaded = true; location.reload(); } });
 }
 // app Android: tasto Indietro e pausa
-window.__costaBack = () => {
-  if (current==='nameP'){ $('bNameSkip').click(); return true; }
-  if (current==='notifP'){ $('bNotifNo').click(); return true; }
-  if (['shop','album','settings','missions','daily','ranks'].includes(current)){ ({shop:$('bShopBack'), album:$('bAlbumBack'), settings:$('bSetBack'), missions:$('bMisBack'), daily:$('bDaily'), ranks:$('bRanksBack')})[current].click(); return true; }
-  if (current==='result'){ $('bMenu').click(); return true; }
-  return false;
-};
+window.__costaBack = goBack;
 window.__costaPause = () => { try { AC && AC.suspend(); } catch(e){} cloudSave(true); scheduleNotifs(); };
 window.__costaResume = () => { try { AC && AC.resume(); } catch(e){} };
 // nel browser: musica e suoni si fermano quando cambi scheda o spegni lo schermo (nell'app lo fa già Android)

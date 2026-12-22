@@ -7,14 +7,19 @@
 <title>Costa il Pescatore</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/costa_avatar.webp">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <div id="app">
   <canvas id="c"></canvas>
 
   <div id="hud" hidden>
-    <div class="chip"><img src="assets/ui_lenza.webp" alt=""><div><span class="lab" data-i="depth">Profondità</span><b id="hDepth">0 m</b></div></div>
+    <div class="hudL">
+      <button class="hBtn" id="hBack" aria-label="Indietro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="hBtn" id="hMenu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5M6.5 10v9h11v-9"/></svg></button>
+      <button class="hBtn" id="hPause" aria-label="Pausa" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+      <div class="chip"><img src="assets/ui_lenza.webp" alt=""><div><span class="lab" data-i="depth">Profondità</span><b id="hDepth">0 m</b></div></div>
+    </div>
     <div class="hudR">
       <div class="chip" id="hCapChip"><img src="assets/ui_amo.webp" alt=""><div><span class="lab" data-i="hook">Amo</span><b id="hCap">0/3</b></div></div>
       <div class="chip coins"><i class="coin"></i><b id="hCoins">0</b></div>
@@ -174,8 +179,25 @@
     </div>
   </section>
 
+  <!-- PAUSA (durante il lancio) -->
+  <section class="panel" id="pause" hidden>
+    <div class="card">
+      <p class="kicker" data-i="pauseK">Costa tiene ferma la lenza</p>
+      <h2 class="title" data-i="pauseT">Pausa</h2>
+      <p class="notifD" data-i="pauseD">Se torni al menu adesso perdi le monete di questo lancio.</p>
+      <button class="btn" id="bResume" data-i="resume">Continua a pescare</button>
+      <button class="btn ghost" id="bQuit" data-i="toMenu">Torna al menu</button>
+    </div>
+  </section>
+
+  <!-- INDIETRO E MENU: sempre visibili sopra ogni pannello (tranne il menu) -->
+  <nav id="nav" hidden>
+    <button class="chip" id="navBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-i="back">Indietro</span></button>
+    <button class="chip" id="navMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5M6.5 10v9h11v-9"/></svg><span data-i="menu">Menu</span></button>
+  </nav>
+
   <div id="loading"><img src="assets/logo.webp" alt=""><div class="bar"><i id="ldBar"></i></div><p data-i="loading">Costa sta preparando le esche…</p></div>
 </div>
-<script src="game.js?v=15"></script>
+<script src="game.js?v=16"></script>
 </body>
 </html>
