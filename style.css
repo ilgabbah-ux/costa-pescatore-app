@@ -385,3 +385,10 @@ body.inmenu #logo{animation-name:bobMenu}
 @media (max-width:380px){.mstats>div{gap:5px;padding:6px 7px}.mstats img{width:24px;height:24px}.mstats b{font-size:19px}}
 /* v0.8.1: sotto la barra Indietro/Menu il pannello lascia libero lo spazio in alto */
 body.innav .card{max-height:calc(100% - 62px - env(safe-area-inset-top))}
+/* v0.9: computer, tablet in orizzontale e pieghevoli: il gioco resta in verticale, al centro */
+@media (min-aspect-ratio:7/10){
+  body{background:radial-gradient(circle at 50% 35%,#0e4a5a,#04161e 70%)}
+  #app{left:calc(50% - 31vh);right:auto;width:62vh;box-shadow:0 0 60px rgba(0,0,0,.6)}
+}
+/* le battute di Costa stanno sopra il logo del menu */
+#say{z-index:5}
