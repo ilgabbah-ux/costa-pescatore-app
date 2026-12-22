@@ -120,7 +120,7 @@ const POWERS = {
 };
 // Scenografia: sporgenze ai lati con piante e relitti (immagini dec_<mondo>_0..3: roccia, pianta, relitto, elemento alto).
 // Sta dietro ai pesci, scorre più lenta dell'acqua (profondità) e non si urta.
-const DECO_W = [200, 84, 150, 78], DECO_PAR = .72, DECO_TOP = {lago:.3, fiume:.3, mare:.3, abisso:.3};
+const DECO_W = [200, 84, 150, 78], DECO_PAR = .72, DECO_TOP = {lago:.2, fiume:.16, mare:.48, abisso:.45};
 const ALLFISH = [...FISH_LAGO, ...FISH_FIUME, ...FISH_MARE, ...FISH_ABISSO, XFISH];
 // comportamenti: branco, scatto, onda, agguato (dalle rocce), lento
 const BEH = {sardina:'school', boga:'school', sgombro:'school', alborella:'school', triotto:'school',
@@ -1480,7 +1480,7 @@ function draw(){
 function drawDeco(w){
   if (!run || state==='menu' || state==='result') return;
   const rock = SPR[`dec_${w.id}_0`]; if (!rock) return;
-  ctx.save(); ctx.globalAlpha = .8;
+  ctx.save(); ctx.globalAlpha = .68;
   for (const d of deco){
     const y = d.y + camY*(1-DECO_PAR); if (y < camY-260 || y > camY+LH+260) continue;
     const rw = rock.w*d.sc, rh = rock.h*d.sc, left = d.side<0, x = left ? -d.out : LW - rw + d.out;
