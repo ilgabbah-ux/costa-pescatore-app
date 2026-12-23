@@ -1,5 +1,5 @@
 {
-"v":"0.9.0",
+"v":"0.10.0",
 "files":{
 "assets/alborella.webp":"7c861fc8197af246",
 "assets/amo.webp":"75ba02a18abe29a1",
@@ -318,10 +318,11 @@
 "assets/voce_en/86.mp3":"a33865cde9e839e1",
 "assets/voce_en/87.mp3":"4a24d7e813ce64a0",
 "assets/volante.webp":"369221f8bc5e91f5",
-"balance.json":"de0694311cebd1a6",
-"game.js":"3151256672163e4a",
-"index.html":"afc2874e80b6d304",
+"assets/zavorra.webp":"227deb91bc6e9eed",
+"balance.json":"4de170bf201618e0",
+"game.js":"b4be476a2f982054",
+"index.html":"4b0a4f00c1cf316b",
 "manifest.webmanifest":"88e2a8fe75e8dd34",
-"style.css":"5e4a8a96bbb20586"
+"style.css":"f17bc199189327a9"
 }
 }
