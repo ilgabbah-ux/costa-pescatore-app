@@ -51,6 +51,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #sayTxt{font-family:var(--fd);font-weight:700;font-size:19px;line-height:1.15}
 
 
+/* zavorra: sotto la barra del lancio (disegnata al 74% dell'altezza) */
+#bZav{position:absolute;left:50%;top:calc(74% + 62px);transform:translateX(-50%);width:min(298px,calc(100% - 24px));min-height:52px;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:5px 12px 5px 8px;color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:16px}
+#bZav img{width:36px;height:40px;object-fit:contain;flex:none}
+#bZav span{flex:1}
+#bZav b{display:block;font-family:var(--fd);font-weight:800;font-size:19px;line-height:1.1;text-transform:uppercase}
+#bZav small{display:block;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--muted)}
+#bZav em{display:flex;align-items:center;gap:5px;font-style:normal;font-family:var(--fd);font-weight:800;font-size:19px;color:var(--gold)}
+#bZav.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(246,198,79,.35)}
+#bZav:disabled{opacity:.6}
+@media (max-height:470px){#bZav{top:auto;bottom:calc(26% + 54px)}} /* schermo basso: sopra la barra del lancio */
+
 /* indietro e menu: barra fissa sopra i pannelli, tasti compatti accanto alla profondità durante il lancio */
 #nav{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;max-width:440px;margin:0 auto;display:flex;justify-content:space-between;pointer-events:none}
 #nav .chip{pointer-events:auto;min-height:44px;padding:5px 15px 5px 9px;font-size:19px;text-transform:uppercase;color:var(--text)}

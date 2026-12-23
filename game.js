@@ -1,7 +1,7 @@
 /* Costa il Pescatore — gioco completo: 4 mondi, missioni, premio del giorno, boss, ostacoli, tutorial, costumi, Perle */
 (() => {
 'use strict';
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 
 /* ====================== DATI ====================== */
 // id, nome, valore, profondità min/max (m), larghezza, velocità, peso spawn
@@ -160,6 +160,11 @@ const PRODUCTS = [
   {id:'perle_550',  n:'550 Perle',  d:'Il più scelto', den:'Most popular', price:'4,99 €', perle:550},
   {id:'perle_1200', n:'1200 Perle', d:'Il forziere', den:'The treasure chest', price:'9,99 €', perle:1200},
 ];
+// Zavorra: bonus a consumo in monete, si sceglie prima del lancio. Fino a diveTo (parte della lenza) l'amo scende veloce e nulla lo ferma,
+// poi la pesca riprende normale: l'ultimo tratto, e quindi il record e i premi alti del torneo, resta da guadagnare.
+const ZAVORRA = {n:'Zavorra', en:'Sinker'};
+const diveM = () => Math.round(UPV.lenza[S.lv.lenza] * (BAL.diveTo ?? .7));
+const zavCost = () => Math.max(50, Math.round(UPV.lenza[S.lv.lenza] * (BAL.diveCost ?? 2) / 10) * 10);
 const PERLE_SHOP = [
   {id:'esca_oro', n:'Esca d\'oro', en:'Golden bait', d:'Prossimo lancio: valore ×2 e più pesci rari', den:'Next cast: value ×2 and more rare fish', cost:40},
   {id:'salv',     n:'Salvagente', en:'Life ring', d:'Se sbatti contro un ostacolo scendendo, continui a scendere', den:'If you hit an obstacle on the way down, you keep going', cost:30},
@@ -236,6 +241,8 @@ const LINES = { // [testo, file voce, testo inglese]
   medusa:[['Le meduse non si pescano: pungono! Schivale.',64,'You can\'t catch jellyfish: they sting! Dodge them.']],
   muta:[['Muta da sub: ora vado giù come un sasso.',65,'Wetsuit on: now I sink like a stone.']],
   squaloCos:[['Il costume da Squalo Easy! Ora mi temono tutti.',66,'The Easy Shark costume! Now everyone fears me.']],
+  zavTip:[['Ti regalo una zavorra: attivala e scendi giù senza che i pesci ti prendano!',null,'Here\'s a free sinker: switch it on and go deep without fish grabbing you!']],
+  zavGo:[['Zavorra! Si scende dritti, i pesci guardano e basta.',null,'Sinker on! Straight down, the fish can only watch.']],
   powerTip:[['Prendi bolle, calamite e monete d\'oro: ti danno una mano!',67,'Grab bubbles, magnets and gold coins: they give you a hand!']],
 };
 const pick = a => a[(Math.random()*a.length)|0];
@@ -248,7 +255,7 @@ const SAVE_KEY = 'costa_pescatore_v1';
 const freshSave = () => ({coins:0,best:0,total:0,lv:{lenza:0,amo:0,mulinello:0,esca:0},dex:{},items:{},runs:0,
   mus:70,sfx:90,voiceOn:true,vibOn:true, world:'lago', bestW:{}, cos:['base'], cosSel:'base', perle:0, pass:false,
   escaOro:0, tut:0, mis:null, daily:{last:'',streak:0}, lastPlay:'', bosses:{}, perfects:0,
-  lang:null, tour:{}, evSaid:'', ads:{d:'',n:0}, mx:{lenza:0,amo:0,mulinello:0,esca:0}, salv:0, trails:[''], trail:'', bStar:{}, rec:{}, giants:0,
+  lang:null, tour:{}, evSaid:'', ads:{d:'',n:0}, mx:{lenza:0,amo:0,mulinello:0,esca:0}, salv:0, trails:[''], trail:'', bStar:{}, rec:{}, giants:0, zav:1,
   pf:{d:'',n:0}, tok:[], lic:{l:1,x:0}, me:'', uid:'', friends:{}, xmas:{y:0,g:0,done:0}, ach:{}, stats:{runs:0,depth:0,earn:0,fish:0,obst:0,bossTry:0,bossWin:0,maxD:0,days:{}}});
 let S = freshSave();
 try { const L = JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'); S = Object.assign(freshSave(), L); S.lv = Object.assign(freshSave().lv, L.lv||{}); S.mx = Object.assign(freshSave().mx, L.mx||{});
@@ -298,7 +305,7 @@ const unlockTxt = w => { const f = WORLDS.find(x=>x.id===w.unlock.from); const w
 
 /* ====================== IMMAGINI ====================== */
 const IMG = {};
-const toLoad = ['sfondo_lago_neve','regalo','sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','sfondo_mare','fondale_mare','sfondo_abisso','fondale_abisso','barca','barca_esulta','amo',
+const toLoad = ['sfondo_lago_neve','regalo','sfondo_lago','sfondo_fondale','sfondo_fiume','fondale_fiume','sfondo_mare','fondale_mare','sfondo_abisso','fondale_abisso','barca','barca_esulta','amo','zavorra',
   ...COSTUMES.map(c=>c.img).filter(i=>i!=='barca'),
   ...ALLFISH.map(f=>f.id), ...ITEMS.map(i=>i.id), ...WORLDS.flatMap(w=>DECO_W.map((_,i)=>`dec_${w.id}_${i}`)), ...Object.keys(OBST), ...Object.keys(POWERS).map(k=>'pw_'+k), ...WORLDS.map(w=>w.boss.id).filter(id=>!fishById(id))];
 function loadAll(){
@@ -342,7 +349,7 @@ function resize(){
 function buildSprites(){
   ALLFISH.forEach(f=>prerender(f.id,f.w,f.id,true)); ITEMS.forEach(i=>prerender(i.id,i.w)); prerender(XGIFT.id, XGIFT.w);
   Object.entries(OBST).forEach(([k,o])=>prerender(k,o.w));
-  COSTUMES.forEach(c=>prerender(c.img,BOAT_W)); prerender('barca_esulta',BOAT_W); prerender('amo',12);
+  COSTUMES.forEach(c=>prerender(c.img,BOAT_W)); prerender('barca_esulta',BOAT_W); prerender('amo',12); prerender('zavorra',26);
   WORLDS.forEach(w=>prerender(w.boss.id, w.boss.w, 'boss_'+w.id));
   Object.entries(POWERS).forEach(([k,p])=>prerender('pw_'+k, p.w));
   WORLDS.forEach(w=>DECO_W.forEach((dw,i)=>prerender(`dec_${w.id}_${i}`, dw)));
@@ -543,7 +550,7 @@ $('bDaily').onclick = () => {
 /* ====================== MENU / NEGOZIO / ALBUM ====================== */
 /* ====================== EVENTI A TEMPO E TORNEO ====================== */
 // bilanciamento modificabile da remoto (balance.json su GitHub Pages) senza aggiornare l'app
-const BAL = {fishDensity:1, fishValue:1, obstDensity:1, costMul:1, costCurve:.9, mxBase:2.5, depthBonus:.6, event:null, xmas:null, tourRewards:[400,900,15]};
+const BAL = {fishDensity:1, fishValue:1, obstDensity:1, costMul:1, costCurve:.9, mxBase:2.5, depthBonus:.6, diveTo:.7, diveCost:2, event:null, xmas:null, tourRewards:[400,900,15]};
 fetch('balance.json?t='+Date.now(), {cache:'no-store'}).then(r=>r.json()).then(j=>{ Object.assign(BAL, j||{}); refreshMenu(); }).catch(()=>{});
 const EVENTS = {
   easy:   {n:'Settimana Easy', en:'Easy Week', d:'Monete ×2 su ogni lancio', den:'Double coins on every cast', coin:2, vo:'evEasy'},
@@ -777,6 +784,11 @@ function renderShop(){
         <span class="n">${nm(u)}<em>${tr('Livello','Level')} ${l+1}/${u.cost.length}</em></span>
         <span class="d">${u.d(l)}${nx}</span><span class="pips">${pips}</span>${btn}</div>`;
     }).join('');
+    const zc = zavCost();
+    h += `<div class="up"><span class="ic"><img src="assets/zavorra.webp" alt=""></span>
+      <span class="n">${nm(ZAVORRA)}<em>${tr('Ne hai','You have')} ${S.zav}</em></span>
+      <span class="d">${tr(`Un lancio: scendi fino a <strong>${diveM()} m</strong> senza che i pesci ti prendano`,`One cast: sink to <strong>${diveM()} m</strong> without fish grabbing your hook`)}</span>
+      <button class="buy" data-z="1" ${S.coins<zc?'disabled':''}>${S.coins<zc?tr('Servono','Need'):tr('Compra','Buy')} <i class="coin"></i>${fmt(zc)}</button></div>`;
   } else if (shopTab==='costumi'){
     h = COSTUMES.map(c => {
       const own = S.cos.includes(c.id) || (c.pass && S.pass) || (c.boss && S.bosses[c.boss]), sel = S.cosSel===c.id;
@@ -811,10 +823,12 @@ function renderShop(){
   }
   $('shopList').innerHTML = h;
 }
+function buyZav(){ const c = zavCost(); if (S.coins < c) return false; S.coins -= c; S.zav++; SFX.buy(); buzz(15); return true; }
 $('shopTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shopTab = b.dataset.t; renderShop(); });
 $('shopList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.u){ const u = UPG.find(x=>x.id===b.dataset.u), l = S.lv[u.id], c = upCost(u, l+1); if (S.coins < c) return; S.coins -= c; S.lv[u.id]++; SFX.buy(); buzz(15); }
+  else if (b.dataset.z){ if (!buyZav()) return; }
   else if (b.dataset.mx){ const u = UPG.find(x=>x.id===b.dataset.mx), m = S.mx[u.id], c = mxCost(u, m); if (S.coins < c || m >= MAESTRO[u.id].max) return;
     S.coins -= c; S.mx[u.id]++; SFX.buy(); buzz(20); if (!S.mxSaid){ S.mxSaid = 1; say(LINES.maestro[0], 2400, null, 2); } checkAch(); }
   else if (b.dataset.tr != null){ const t = TRAILS.find(x=>x.id===b.dataset.tr); if (!S.trails.includes(t.id)){ if (S.perle < t.cost) return; S.perle -= t.cost; S.trails.push(t.id); SFX.buy(); }
@@ -913,7 +927,7 @@ function newRun(){
          pdur:1 + S.mx.mulinello*.1, dbon:1 + S.mx.lenza*.1, salvUsed:0,
          mult:(S.pass?2:1) * (cos.cm||1) * (w.id==='mare' ? (cos.sea||1) : 1) * (S.escaOro?2:1) * (ev.coin||1), escaOro:!!S.escaOro,
          free:12, perfect:false, earn:0, hit:0, list:{}, newDex:[], deepest:0, combo:0, maxCombo:0, comboT:0, power:0, pdir:1,
-         bumpT:0, bossSaid:false, tut: S.tut < 4};
+         bumpT:0, bossSaid:false, tut: S.tut < 4, zav:false, dive:0}; // zav: zavorra scelta; dive: metri fino a cui protegge
   if (S.escaOro){ S.escaOro = 0; save(); }
   hook = {x:LW*.56, y:0, tx:LW*.56, vy:0};
   caught = []; flying = []; parts = []; floaters = []; fishes = []; items = []; obst = []; boss = null; powers = [];
@@ -975,6 +989,7 @@ function newRun(){
 function startCast(){
   ac(); pending = null; clearCombo(); newRun(); state = 'cast'; show(null); $('hud').hidden = false; $('hCapChip').hidden = true; hudNav(true);
   camY = camSurf(); hideHint(); updateHud();
+  if (!run.tut && S.zav > 0 && !S.zavTip){ S.zavTip = 1; save(); say(LINES.zavTip[0], 4200, null, 2); }
   if (run.tut){ pending = null; if (!voicePlaying()){ sayUntil = 0; } setTimeout(()=>say(LINES.tut1[0], 3000, null, 3), 150); }
 }
 function doCast(){
@@ -982,6 +997,7 @@ function doCast(){
   if (pending && pending.vo===35) pending = null;
   run.free = 8 + p*22; state = 'down'; hideHint(); SFX.splash(); buzz(20); ramp(AMB, .55, 1.2); rodKick = 1;
   splash(hook.x, 0, 22); hook.y = 0; hook.vy = run.vDown*M*.6;
+  if (run.zav && S.zav > 0){ S.zav--; run.dive = diveM(); say(LINES.zavGo[0], 2400, null, 2); }
   if (run.perfect){ S.perfects++; misProgress('perfect'); say(LINES.perfect[0]); } else if (!run.tut) say(pick(LINES.start));
   if (run.tut) setTimeout(()=>{ if (state==='down') say(LINES.tut2[0], 3200, null, 3); }, 500);
   else if (S.tut < 5){ S.tut = 5; setTimeout(()=>say(LINES.powerTip[0], 3000, null, 3), 1400); }
@@ -1149,11 +1165,12 @@ function update(dt){
     for (const k in run.pw) run.pw[k] = Math.max(0, run.pw[k] - dt);
     for (const p of powers){ if (!p.got && Math.abs(p.x-hook.x) < 30 && Math.abs(p.y-hook.y) < 30) takePower(p); }
     if (state==='down'){
-      hook.vy += (run.vDown*M - hook.vy)*Math.min(1,dt*2.5); hook.y += hook.vy*dt;
+      hook.vy += (run.vDown*(run.dive ? 1.5 : 1)*M - hook.vy)*Math.min(1,dt*2.5); hook.y += hook.vy*dt;
       const d = hook.y/M; run.deepest = Math.max(run.deepest, d);
       if (d >= run.maxD){ hook.y = run.maxD*M; startUp('max'); say(LINES.maxline[0], 1600); }
       if (boss && !run.bossSaid && boss.y - hook.y < 70*M && boss.y > hook.y){ run.bossSaid = true; SFX.boss(); say((boss.star > 1 ? LINES.bossBack : LINES.bossNear)[0], 2600, null, 2); buzz(60); }
-      if (state==='down' && d > run.free){
+      if (run.dive && d >= run.dive){ run.dive = 0; SFX.treasure(); buzz(30); burst(hook.x, hook.y, '#ffd75e', 26); floater(hook.x, hook.y-30, tr('Ora si pesca!','Now fish!')); }
+      if (state==='down' && !run.dive && d > run.free){ // con la zavorra né pesci né ostacoli né boss fermano la discesa
         const sh = run.pw.bolla > 0;
         if (!sh) for (const o of obst){ if (hitObst(o)){ bumpObst(o, true); break; } }
         if (state==='down' && boss && !boss.caught && hitBoss()){ hitBossNow(true); }
@@ -1440,6 +1457,8 @@ function draw(){
       caught.forEach((c,i) => { const s = SPR[c.boss ? c.id : c.id]; if (!s) return; const a = Math.sin(time*5+c.ph)*.35 + (i%2?.4:-.4);
         const sc = c.boss ? .45 : .85; ctx.save(); ctx.translate(hx, hy+(SPR.amo?SPR.amo.h*.6:6)); ctx.rotate(Math.PI/2 + a); ctx.drawImage(s.r, 0, -s.h*sc/2, s.w*sc, s.h*sc); ctx.restore(); });
       drawHook(hx, hy);
+      const zs = SPR.zavorra; if (zs && (run.dive || (state==='cast' && run.zav))) ctx.drawImage(zs.r, hx - zs.w/2, hy + 8, zs.w, zs.h);
+      if (run.dive){ ctx.save(); ctx.globalAlpha = .65 + Math.sin(time*8)*.2; ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy+8, 36, 0, 6.28); ctx.stroke(); ctx.restore(); }
       if (run.pw) for (const k in run.pw){ const v = run.pw[k]; if (v <= 0) continue; const P = POWERS[k], r = k==='bolla' ? 34 : k==='calamita' ? 46 : 26;
         ctx.save(); ctx.globalAlpha = Math.min(1, v) * (.6 + Math.sin(time*8)*.2); ctx.strokeStyle = `rgb(${P.col})`; ctx.lineWidth = k==='bolla' ? 3 : 2;
         if (k==='calamita') ctx.setLineDash([6,6]); ctx.beginPath(); ctx.arc(hx, hy, r + (k==='calamita' ? Math.sin(time*6)*6 : 0), 0, 6.28); ctx.stroke(); ctx.restore(); }
@@ -1589,7 +1608,19 @@ $('bReset').onclick = () => {
 addEventListener('pointerdown', () => ac(), {passive:true});
 /* ---- Indietro e menu da ogni schermata (stessi comandi per i pulsanti e per il tasto Indietro di Android) ---- */
 // prima del lancio: indietro e menu; ad amo in acqua: solo pausa, così un tocco per sbaglio non fa perdere il pescato
-function hudNav(cast){ $('hBack').hidden = $('hMenu').hidden = !cast; $('hPause').hidden = cast; }
+function hudNav(cast){ $('hBack').hidden = $('hMenu').hidden = !cast; $('hPause').hidden = cast; $('bZav').hidden = !cast || run.tut; if (cast) zavLabel(); }
+/* ---- Zavorra: si sceglie prima del lancio; senza scorte il tasto la compra. Si consuma solo quando l'amo parte ---- */
+function zavLabel(){
+  const b = $('bZav'), c = zavCost(); b.classList.toggle('on', run.zav); b.disabled = !S.zav && S.coins < c; b.setAttribute('aria-pressed', run.zav);
+  $('zavT').textContent = nm(ZAVORRA) + (S.zav ? ' ×'+S.zav : '');
+  $('zavD').textContent = run.zav ? tr(`Attiva: protetto fino a ${diveM()} m`,`On: protected down to ${diveM()} m`) : tr(`Scendi protetto fino a ${diveM()} m`,`Sink safely to ${diveM()} m`);
+  $('zavB').innerHTML = run.zav ? '✓' : S.zav ? tr('Usa','Use') : `<i class="coin"></i>${fmt(c)}`;
+}
+$('bZav').onclick = () => {
+  if (state!=='cast' || current) return;
+  if (!S.zav && !buyZav()) return;
+  run.zav = !run.zav; buzz(15); save(); updateHud(); zavLabel();
+};
 function toMenu(){
   const fromResult = state==='result';
   if (state==='cast' && run.escaOro){ S.escaOro = 1; save(); } // lancio non fatto: l'esca d'oro torna disponibile
