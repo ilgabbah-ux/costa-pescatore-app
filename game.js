@@ -164,7 +164,9 @@ const PRODUCTS = [
 // poi la pesca riprende normale: l'ultimo tratto, e quindi il record e i premi alti del torneo, resta da guadagnare.
 const ZAVORRA = {n:'Zavorra', en:'Sinker'};
 const diveM = () => Math.round(UPV.lenza[S.lv.lenza] * (BAL.diveTo ?? .7));
-const zavCost = () => Math.max(50, Math.round(UPV.lenza[S.lv.lenza] * (BAL.diveCost ?? 2) / 10) * 10);
+// prezzo per livello di lenza: poco sopra il guadagno in più di un giocatore medio, così serve ad arrivare giù e non a fare monete
+const ZAV_COST = [120,220,350,500,800,1400,2200,4500,6500];
+const zavCost = () => Math.round(ZAV_COST[S.lv.lenza] * (BAL.diveCost ?? 1) / 10) * 10;
 const PERLE_SHOP = [
   {id:'esca_oro', n:'Esca d\'oro', en:'Golden bait', d:'Prossimo lancio: valore ×2 e più pesci rari', den:'Next cast: value ×2 and more rare fish', cost:40},
   {id:'salv',     n:'Salvagente', en:'Life ring', d:'Se sbatti contro un ostacolo scendendo, continui a scendere', den:'If you hit an obstacle on the way down, you keep going', cost:30},
@@ -550,7 +552,7 @@ $('bDaily').onclick = () => {
 /* ====================== MENU / NEGOZIO / ALBUM ====================== */
 /* ====================== EVENTI A TEMPO E TORNEO ====================== */
 // bilanciamento modificabile da remoto (balance.json su GitHub Pages) senza aggiornare l'app
-const BAL = {fishDensity:1, fishValue:1, obstDensity:1, costMul:1, costCurve:.9, mxBase:2.5, depthBonus:.6, diveTo:.7, diveCost:2, event:null, xmas:null, tourRewards:[400,900,15]};
+const BAL = {fishDensity:1, fishValue:1, obstDensity:1, costMul:1, costCurve:.9, mxBase:2.5, depthBonus:.6, diveTo:.7, diveCost:1, event:null, xmas:null, tourRewards:[400,900,15]};
 fetch('balance.json?t='+Date.now(), {cache:'no-store'}).then(r=>r.json()).then(j=>{ Object.assign(BAL, j||{}); refreshMenu(); }).catch(()=>{});
 const EVENTS = {
   easy:   {n:'Settimana Easy', en:'Easy Week', d:'Monete ×2 su ogni lancio', den:'Double coins on every cast', coin:2, vo:'evEasy'},
